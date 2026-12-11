@@ -65,13 +65,50 @@ def _get_jwks_client() -> Optional["jwt.PyJWKClient"]:
     return _jwks_client
 
 
-def _verify_jwt(token: str) -> Dict[str, Any]:
-    """
-    Verify a Supabase Auth JWT.
+_MIN_SECRET_LEN = 32
 
-    Supports BOTH:
-      1) Modern asymmetric signing keys (ES256/RS256/EdDSA) — preferred — via JWKS
-      2) Legacy HS256 with SUPABASE_JWT_SECRET — fallback for old projects
+
+def _hs256_secrets() -> list:
+    """
+    HS256 secrets the backend accepts, as (source, secret) pairs.
+
+    There is deliberately NO hardcoded fallback: if neither env var is set,
+    HS256 tokens are rejected (fail closed). A hardcoded secret in a public
+    repository lets anyone mint valid tokens.
+      - SUPABASE_JWT_SECRET: the project's legacy JWT secret (Supabase users).
+      - SYSADMIN_JWT_SECRET: secret for tokens issued by /sysadmin/login.
+    """
+    out = []
+    for source, env_name in (("supabase", "SUPABASE_JWT_SECRET"), ("sysadmin", "SYSADMIN_JWT_SECRET")):
+        val = (os.getenv(env_name) or "").strip()
+        if not val:
+            continue
+        if len(val) < _MIN_SECRET_LEN:
+            print(f"[WARN] {env_name} is shorter than {_MIN_SECRET_LEN} chars; ignoring it.")
+            continue
+        out.append((source, val))
+    return out
+
+
+def sysadmin_signing_secret() -> Optional[str]:
+    """Secret used to sign sysadmin tokens. None means sysadmin login is not configured."""
+    for source, secret in _hs256_secrets():
+        if source == "sysadmin":
+            return secret
+    for source, secret in _hs256_secrets():
+        if source == "supabase":
+            return secret
+    return None
+
+
+def _verify_jwt_with_source(token: str):
+    """
+    Verify a JWT and return (payload, source).
+
+    Supports:
+      1) Modern asymmetric Supabase signing keys (ES256/RS256/EdDSA) via JWKS
+      2) HS256 with SUPABASE_JWT_SECRET (legacy Supabase projects)
+      3) HS256 with SYSADMIN_JWT_SECRET (only tokens carrying is_sysadmin=true)
     """
     last_error: Optional[Exception] = None
 
@@ -80,35 +117,46 @@ def _verify_jwt(token: str) -> Dict[str, Any]:
     if jwks is not None:
         try:
             signing_key = jwks.get_signing_key_from_jwt(token)
-            return jwt.decode(
+            payload = jwt.decode(
                 token,
                 signing_key.key,
                 algorithms=["ES256", "RS256", "EdDSA"],
                 audience="authenticated",
                 options={"verify_aud": True},
             )
+            return payload, "jwks"
         except jwt.ExpiredSignatureError:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session expired.")
         except Exception as e:
-            # Could be a token signed with the legacy HS256 key (e.g. kid is None) — try fallback below.
+            # Could be an HS256 token (legacy project or sysadmin) — try below.
             last_error = e
 
-    # 2) Legacy HS256 fallback (or local dev fallback)
-    secret = os.getenv("SUPABASE_JWT_SECRET") or "local-sysadmin-secret-key-fallback"
-    try:
-        return jwt.decode(
-            token,
-            secret,
-            algorithms=["HS256"],
-            audience="authenticated",
-            options={"verify_aud": True},
-        )
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session expired.")
-    except jwt.InvalidTokenError as e:
-        last_error = e
+    # 2) HS256 — only with secrets that are really configured
+    for source, secret in _hs256_secrets():
+        try:
+            payload = jwt.decode(
+                token,
+                secret,
+                algorithms=["HS256"],
+                audience="authenticated",
+                options={"verify_aud": True},
+            )
+        except jwt.ExpiredSignatureError:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session expired.")
+        except jwt.InvalidTokenError as e:
+            last_error = e
+            continue
+        if source == "sysadmin" and payload.get("is_sysadmin") is not True:
+            last_error = jwt.InvalidTokenError("sysadmin secret used for a non-sysadmin token")
+            continue
+        return payload, source
 
-    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=f"Invalid token: {last_error}")
+    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token.")
+
+
+def _verify_jwt(token: str) -> Dict[str, Any]:
+    payload, _source = _verify_jwt_with_source(token)
+    return payload
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -136,12 +184,13 @@ def require_user(
     """Any authenticated Supabase user."""
     if creds is None or creds.scheme.lower() != "bearer":
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing bearer token.")
-    payload = _verify_jwt(creds.credentials)
+    payload, source = _verify_jwt_with_source(creds.credentials)
     request.state.auth_user_id = payload.get("sub")
     request.state.user_jwt = creds.credentials
     # Forward the user's JWT to the supabase client so RLS evaluates as them
-    # only if we are using a real SUPABASE_JWT_SECRET.
-    if os.getenv("SUPABASE_JWT_SECRET"):
+    # only if we are using a real SUPABASE_JWT_SECRET. Sysadmin tokens are
+    # signed by this backend, not by Supabase, so PostgREST would reject them.
+    if os.getenv("SUPABASE_JWT_SECRET") and source != "sysadmin":
         _sb_with_user_token(request.app, creds.credentials)
     return AuthContext(payload)
 
@@ -228,6 +277,45 @@ def require_permission(perm: str):
             )
         return ctx
     return _dep
+
+
+def require_company_access(sb: Optional[Client], ctx: AuthContext, company_id: str) -> None:
+    """
+    Raise 403 unless the caller belongs to `company_id` (or is an active sysadmin).
+
+    Used by endpoints that read tenant data with the service-role client,
+    which bypasses RLS — so the tenant check has to happen here.
+    """
+    if not company_id:
+        raise HTTPException(status_code=400, detail="company_id is required.")
+    if sb is None:
+        raise HTTPException(status_code=503, detail="DB unavailable; cannot verify company access.")
+    uid = ctx.auth_user_id
+    try:
+        res = sb.table("system_users").select("id,is_active").eq("id", uid).limit(1).execute()
+        rows = getattr(res, "data", None) or []
+        if rows and rows[0].get("is_active"):
+            return
+    except Exception:
+        pass
+    try:
+        res = (
+            sb.table("app_users")
+            .select("company_id,is_active")
+            .eq("auth_user_id", uid)
+            .execute()
+        )
+        rows = getattr(res, "data", None) or []
+        if not rows and ctx.email:
+            # Some users were registered before auth_user_id was linked; the email
+            # comes from the verified token, so it is safe to match on.
+            res = sb.table("app_users").select("company_id,is_active").eq("email", ctx.email).execute()
+            rows = getattr(res, "data", None) or []
+    except Exception:
+        rows = []
+    if any(str(r.get("company_id")) == str(company_id) and r.get("is_active", True) for r in rows):
+        return
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No access to this company.")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

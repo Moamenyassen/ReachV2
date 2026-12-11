@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { User } from '../../types';
-import { registerGlobalUser } from '../../services/supabase';
 import { signIn as supabaseSignIn, signUp as supabaseSignUp, resetPassword } from '../../services/authService';
 import { validateRegistrationForm, isValidEmail } from '../../utils';
 import {
@@ -181,26 +180,9 @@ const Login: React.FC<LoginProps> = ({ onAttemptLogin, onSysAdminLogin, language
         setRegData(prev => ({ ...prev, password: '', confirmPassword: '' }));
       }
     } catch (err: any) {
-      try {
-        const fallbackUser = await registerGlobalUser({
-          firstName: regData.firstName,
-          lastName: regData.lastName,
-          email: regData.email,
-          phone: regData.phone,
-          password: regData.password,
-          role: regData.role,
-          country: regData.country,
-          companyName: regData.companyName,
-        });
-        setSuccessMsg('Account created! Signing you in...');
-        setTimeout(() => {
-          if (onSelectUser && fallbackUser) onSelectUser(fallbackUser);
-          else { setIsRegistering(false); setUsername(regData.email); setPassword(''); }
-        }, 1500);
-        setRegData(prev => ({ ...prev, password: '', confirmPassword: '' }));
-      } catch (fallbackErr: any) {
-        setError(fallbackErr?.message || err?.message || 'Registration failed. Please try again.');
-      }
+      // No fallback: accounts are only created through Supabase Auth. The old
+      // fallback silently created an ADMIN user with a plaintext password.
+      setError(err?.message || 'Registration failed. Please try again.');
     } finally {
       setIsLoading(false);
     }

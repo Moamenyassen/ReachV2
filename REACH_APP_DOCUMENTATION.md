@@ -926,7 +926,7 @@ All managed in `src/App.tsx`:
 | `DRIVER` | ❌ | ❌ | Own route only | ❌ |
 | `SYSADMIN` | ✅ (any company) | ✅ (any company) | ✅ All | ✅ |
 
-SysAdmin is a separate auth flow (`SYSADMIN_LOGIN`) authenticated via env secret, not via regular Supabase Auth.
+SysAdmin is a separate auth flow (`SYSADMIN_LOGIN`) authenticated via env secret, not via regular Supabase Auth. The backend signs sysadmin tokens with `SYSADMIN_JWT_SECRET` (32+ random characters, set in `server_py/.env`); without it, `/sysadmin/login` returns 503. There is no built-in fallback secret.
 
 ---
 
@@ -1146,5 +1146,6 @@ Limits enforced in:
 | 2026-07-07 | fix: resolve false-positive company deletion error by checking existence instead of delete select row output | `src/services/supabase.ts` |
 
 | 2026-08-19 | fix: add backup local ports (3000, 3002) to FastAPI CORS default allowlist to prevent sysadmin login failures | `server_py/main.py` |
+| 2026-12-11 | Security fixes: removed the hardcoded JWT fallback secret (HS256 tokens now need `SUPABASE_JWT_SECRET` or `SYSADMIN_JWT_SECRET`); every `/data-assist/*` and `/etl/*` route now requires a signed-in user, and `/data-assist/from-reach-table` checks the caller belongs to the requested company; frontend calls to the backend go through `authedFetch`; registration no longer falls back to creating a plaintext-password ADMIN in `app_users`; user rows are no longer logged to the console. | `server_py/security.py`, `server_py/sysadmin_routes.py`, `server_py/data_assist.py`, `server_py/excel_etl.py`, `src/services/apiAuth.ts`, `src/components/auth/Login.tsx`, `src/services/supabase.ts`, `src/components/features/{Analyzer,SmartWorkflows,DataAssist}/*` |
 
-*Last updated: 2026-08-19*
+*Last updated: 2026-12-11*

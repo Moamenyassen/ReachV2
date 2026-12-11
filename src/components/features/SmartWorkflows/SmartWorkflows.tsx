@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { ViewMode } from '../../../types';
 import { supabase } from '../../../services/supabase';
+import { authedFetch } from '../../../services/apiAuth';
 
 const API_BASE = (typeof window !== 'undefined' && (window as any).REACH_API_BASE) || 'http://localhost:8000';
 
@@ -463,7 +464,7 @@ const SetupWizard: React.FC<{
                 for (const s of slots) {
                     if (s.file) fd.append('files', s.file, s.file.name);
                 }
-                const r = await fetch(`${API_BASE}/etl/detect-relationships`, { method: 'POST', body: fd });
+                const r = await authedFetch(`${API_BASE}/etl/detect-relationships`, { method: 'POST', body: fd });
                 if (!r.ok) throw new Error(await readErrorBody(r));
                 const data = await r.json();
                 if (cancelled) return;
@@ -509,7 +510,7 @@ const SetupWizard: React.FC<{
                 filename: s.file?.name || '',
                 columns: slotColumns[s.slotName.trim()] || [],
             }));
-            const r = await fetch(`${API_BASE}/etl/enhance-prompt`, {
+            const r = await authedFetch(`${API_BASE}/etl/enhance-prompt`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ prompt: prompt.trim(), slots: slotMeta, relationships: confirmedRels }),
@@ -542,7 +543,7 @@ const SetupWizard: React.FC<{
             for (const s of slots) {
                 if (s.file) fd.append('files', s.file, s.file.name);
             }
-            const r = await fetch(`${API_BASE}/etl/translate`, { method: 'POST', body: fd });
+            const r = await authedFetch(`${API_BASE}/etl/translate`, { method: 'POST', body: fd });
             if (!r.ok) throw new Error(await readErrorBody(r));
             const data = await r.json();
             const wf: WorkflowJson = data.workflow_json;
@@ -1280,7 +1281,7 @@ const RunWizard: React.FC<{
                 const f = files[slot];
                 if (f) fd.append('files', f, f.name);
             }
-            const r = await fetch(`${API_BASE}/etl/run-init`, { method: 'POST', body: fd });
+            const r = await authedFetch(`${API_BASE}/etl/run-init`, { method: 'POST', body: fd });
             if (!r.ok) throw new Error(await readErrorBody(r));
             const data = await r.json();
             setRunId(data.run_id);
@@ -1309,7 +1310,7 @@ const RunWizard: React.FC<{
     const runStep = async (idx: number) => {
         onError(null); setBusy(true);
         try {
-            const r = await fetch(`${API_BASE}/etl/run-step`, {
+            const r = await authedFetch(`${API_BASE}/etl/run-step`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ run_id: runId, step_index: idx, column_remap: columnRemap }),
@@ -1328,7 +1329,7 @@ const RunWizard: React.FC<{
     const finalize = async () => {
         onError(null); setBusy(true);
         try {
-            const r = await fetch(`${API_BASE}/etl/run-finalize`, {
+            const r = await authedFetch(`${API_BASE}/etl/run-finalize`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ run_id: runId, column_remap: columnRemap }),

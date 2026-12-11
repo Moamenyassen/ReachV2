@@ -1387,7 +1387,6 @@ const mapCompanyToRow = (c: Company) => ({
 });
 
 const mapRowToUser = (row: any): User => {
-    console.log("Mapping User Row:", row);
     return {
         username: row.username,
         password: row.password,
@@ -3453,7 +3452,7 @@ export const registerGlobalUser = async (userData: {
             .from('app_users')
             .insert([{
                 username: userData.email, // Use email as username initially
-                password: userData.password, // Ideally hashed, but storing plain per user model for now
+                // Password is never stored in app_users; Supabase Auth holds credentials.
                 email: userData.email,
                 phone: userData.phone, // Ensure this matches DB column exactly
                 first_name: userData.firstName,
