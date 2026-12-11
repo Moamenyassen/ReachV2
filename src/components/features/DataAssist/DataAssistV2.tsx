@@ -43,6 +43,7 @@ import {
 } from 'recharts';
 import { ViewMode } from '../../../types';
 import { supabase } from '../../../services/supabase';
+import { authedFetch } from '../../../services/apiAuth';
 
 // ---------- API base ----------
 const API_BASE = (typeof window !== 'undefined' && (window as any).REACH_API_BASE)
@@ -510,10 +511,10 @@ const DataAssistV2: React.FC<Props> = ({
                 const fd = new FormData();
                 fd.append('file', req.file);
                 fd.append('user_id', userId || '');
-                r = await fetch(`${API_BASE}/data-assist/profile`, { method: 'POST', body: fd });
+                r = await authedFetch(`${API_BASE}/data-assist/profile`, { method: 'POST', body: fd });
             } else if (req.reachTable) {
                 if (!companyId || !userId) throw new Error(isAr ? 'لا توجد بيانات شركة' : 'No company context');
-                r = await fetch(`${API_BASE}/data-assist/from-reach-table`, {
+                r = await authedFetch(`${API_BASE}/data-assist/from-reach-table`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -597,7 +598,7 @@ const DataAssistV2: React.FC<Props> = ({
         if (!profile?.datasetId) return;
         setEditBusy(true);
         try {
-            const r = await fetch(`${API_BASE}/data-assist/analyze`, {
+            const r = await authedFetch(`${API_BASE}/data-assist/analyze`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -635,7 +636,7 @@ const DataAssistV2: React.FC<Props> = ({
         setProcessingStage(isAr ? 'يحسب الذكاء الاصطناعي مؤشرات الأداء...' : 'AI is computing KPIs...');
         setErrorMsg(null);
         try {
-            const r = await fetch(`${API_BASE}/data-assist/analyze-by-type`, {
+            const r = await authedFetch(`${API_BASE}/data-assist/analyze-by-type`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -681,7 +682,7 @@ const DataAssistV2: React.FC<Props> = ({
         filterAbortRef.current = ctrl;
         setFilterApplying(true);
         try {
-            const r = await fetch(`${API_BASE}/data-assist/filter`, {
+            const r = await authedFetch(`${API_BASE}/data-assist/filter`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -770,7 +771,7 @@ const DataAssistV2: React.FC<Props> = ({
         setChatHistory(prev => [...prev, { role: 'user', content: q }]);
         setChatBusy(true);
         try {
-            const r = await fetch(`${API_BASE}/data-assist/chat`, {
+            const r = await authedFetch(`${API_BASE}/data-assist/chat`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

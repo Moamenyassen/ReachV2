@@ -24,6 +24,7 @@ from .security import (
     _client_ip,
     _ROLE_DEFAULTS,
     _resolve_permissions,
+    sysadmin_signing_secret,
 )
 
 router = APIRouter(prefix="/sysadmin", tags=["sysadmin"])
@@ -493,6 +494,13 @@ def login_sysadmin(body: LoginRequest, request: Request):
     if sb is None:
         raise HTTPException(status_code=503, detail="DB unavailable.")
 
+    secret = sysadmin_signing_secret()
+    if not secret:
+        raise HTTPException(
+            status_code=503,
+            detail="Sysadmin login is not configured (set SYSADMIN_JWT_SECRET on the server).",
+        )
+
     ip = _client_ip(request)
     if ip and is_ip_locked(sb, ip):
         record_login_attempt(sb, ip=ip, email=body.email, success=False)
@@ -526,7 +534,6 @@ def login_sysadmin(body: LoginRequest, request: Request):
     except Exception:
         pass
 
-    secret = os.getenv("SUPABASE_JWT_SECRET") or "local-sysadmin-secret-key-fallback"
 
     payload = {
         "sub": data["id"],

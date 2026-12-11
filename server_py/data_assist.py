@@ -26,7 +26,7 @@ import re
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 
 try:
@@ -37,7 +37,14 @@ except Exception:
     _GENAI_AVAILABLE = False
 
 
-router = APIRouter(prefix="/data-assist", tags=["Data Assist"])
+try:
+    from .security import require_user, AuthContext, require_company_access
+except ImportError:
+    from security import require_user, AuthContext, require_company_access
+
+# Every route here costs Gemini credits or touches company data,
+# so all of them require a signed-in user.
+router = APIRouter(prefix="/data-assist", dependencies=[Depends(require_user)], tags=["Data Assist"])
 
 
 # -----------------------------------------------------------
@@ -946,14 +953,20 @@ class AnalyzeReachBody(BaseModel):
 
 
 @router.post("/from-reach-table")
-async def from_reach_table(body: AnalyzeReachBody):
-    """Pull rows from a Reach table (RLS-filtered) and return same shape as /profile."""
-    from supabase import create_client
-    SUPABASE_URL = os.getenv("SUPABASE_URL", "https://mpkfvaccnsucdmxxtosu.supabase.co")
-    SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv("SUPABASE_KEY") or ""
-    if not SUPABASE_KEY:
+async def from_reach_table(
+    body: AnalyzeReachBody,
+    request: Request,
+    ctx: AuthContext = Depends(require_user),
+):
+    """Pull one company's rows from a Reach table and return same shape as /profile.
+
+    The service-role client bypasses RLS, so the caller's membership in
+    body.company_id is checked explicitly before any read.
+    """
+    sb = getattr(request.app.state, "supabase", None)
+    if sb is None:
         raise HTTPException(500, "Supabase not configured.")
-    sb = create_client(SUPABASE_URL, SUPABASE_KEY)
+    require_company_access(sb, ctx, body.company_id)
 
     allowed = {"normalized_customers", "route_visits", "history_logs"}
     if body.table not in allowed:

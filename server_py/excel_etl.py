@@ -43,7 +43,7 @@ from threading import Lock as _Lock
 from typing import Any, Dict, List, Optional, Literal
 
 import pandas as pd
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, ValidationError
 
 try:
@@ -54,7 +54,14 @@ except Exception:
     _GENAI_AVAILABLE = False
 
 
-router = APIRouter(prefix="/etl", tags=["Smart Workflows"])
+try:
+    from .security import require_user, AuthContext, require_company_access
+except ImportError:
+    from security import require_user, AuthContext, require_company_access
+
+# Every route here costs Gemini credits or touches company data,
+# so all of them require a signed-in user.
+router = APIRouter(prefix="/etl", dependencies=[Depends(require_user)], tags=["Smart Workflows"])
 
 
 # -----------------------------------------------------------

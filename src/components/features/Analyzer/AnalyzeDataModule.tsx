@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { authedFetch } from '../../../services/apiAuth';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   BarChart3, 
@@ -94,7 +95,7 @@ const AnalyzeDataModule: React.FC<{ companyId: string, userId: string }> = ({ co
 
     try {
       setStatus('analyzing');
-      const response = await fetch('http://localhost:8000/analyze', {
+      const response = await authedFetch('http://localhost:8000/analyze', {
         method: 'POST',
         body: formData
       });
@@ -124,7 +125,7 @@ const AnalyzeDataModule: React.FC<{ companyId: string, userId: string }> = ({ co
     setIsChatLoading(true);
 
     try {
-      const response = await fetch('http://localhost:8000/chat', {
+      const response = await authedFetch('http://localhost:8000/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
