@@ -25,7 +25,6 @@ import DataUploadProgress, { UploadStep, createUploadSteps } from './components/
 import {
   supabase,
   subscribeToUsers,
-  subscribeToGlobalUsers,
   subscribeToRoutes,
   subscribeToHistory,
   saveUsers,
@@ -274,13 +273,10 @@ const App: React.FC = () => {
             return;
           }
         } else if (savedUser?.id && savedUser.username !== 'sysadmin') {
-          // No auth session — validate the stored user still exists in app_users
-          const dbUser = await refreshUserFromDB(savedUser.id, savedUser.email);
-          if (cancelled) return;
-          if (!dbUser) {
-            handleLogout();
-            return;
-          }
+          // No Supabase Auth session: the database no longer serves data to
+          // signed-out requests, so a saved legacy login cannot be resumed.
+          handleLogout();
+          return;
         }
       } catch (_) {
         // Network error — fail safe (don't log out offline users)
@@ -589,48 +585,9 @@ const App: React.FC = () => {
       console.log('Supabase Auth failed, trying legacy auth...');
     }
 
-    // 2. Fallback to legacy Global User List (for unmigrated users)
-    // Note: plaintext compare is kept here only for legacy-migrated users who haven't
-    // set up Supabase Auth yet. This path will be removed once migration is complete.
-    return new Promise<User[] | void>((resolve, reject) => {
-      const unsub = subscribeToGlobalUsers((fetchedUsers) => {
-        unsub();
-
-        // Hash-compare would be ideal, but legacy rows only have plaintext.
-        // Log a warning so we can track & migrate remaining users.
-        const matches = fetchedUsers.filter(u => u.username === username && u.password === password);
-        if (matches.length > 0) {
-          console.warn('[Security] Legacy plaintext auth used for user:', username, '— migrate this account to Supabase Auth.');
-        }
-        if (matches.length === 0) {
-          reject(new Error("Invalid username or password."));
-          return;
-        }
-
-        const activeMatches = matches.filter(u => u.isActive);
-        if (activeMatches.length === 0) {
-          reject(new Error("Account is deactivated. Contact admin."));
-          return;
-        }
-
-        // If exactly one match, login immediately
-        if (activeMatches.length === 1) {
-          const foundUser = activeMatches[0];
-          // ALLOW LIMBO USERS if no companyId
-          if (!foundUser.companyId) {
-            handleLoginSuccess(foundUser, null);
-            resolve();
-            return;
-          }
-          handleLoginSuccess(foundUser, { id: foundUser.companyId, name: foundUser.companyId });
-          resolve();
-          return;
-        }
-
-        // If multiple matches, return them for selection
-        resolve(activeMatches);
-      });
-    });
+    // Legacy plaintext login was removed (2026-12-11): it loaded every user's
+    // password into the browser. Accounts sign in through Supabase Auth only.
+    throw new Error("Invalid email or password.");
   };
 
   const handleSelectUser = (user: User) => {
