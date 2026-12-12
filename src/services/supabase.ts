@@ -22,20 +22,12 @@ import { BRANCHES } from "../config/constants";
 
 // --- CONFIGURATION ---
 // User should populate these or use env variables
-const getEnvVar = (key: string) => {
-    // Check for Vite's import.meta.env
-    if (typeof import.meta !== 'undefined' && 'env' in import.meta) {
-        return (import.meta as any).env[key];
-    }
-    // Check for Node's process.env
-    if (typeof process !== 'undefined' && process.env) {
-        return process.env[key];
-    }
-    return undefined;
-};
-
-const SUPABASE_URL = getEnvVar('VITE_SUPABASE_URL');
-const SUPABASE_KEY = getEnvVar('VITE_SUPABASE_ANON_KEY');
+// Read the values with static `import.meta.env.VITE_*` references so Vite
+// replaces them at build time. A dynamic lookup guarded by `'env' in import.meta`
+// works in `vite dev` but is always false in a production build, which left the
+// deployed app with no Supabase settings and a blank page.
+const SUPABASE_URL: string | undefined = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_KEY: string | undefined = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 if (!SUPABASE_URL || !SUPABASE_KEY) {
     // Fail loudly — no hardcoded fallback. The anon key must come from .env.local
