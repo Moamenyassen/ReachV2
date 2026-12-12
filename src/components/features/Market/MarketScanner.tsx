@@ -17,18 +17,13 @@ import {
 } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup, useMap, CircleMarker } from 'react-leaflet';
 import L from 'leaflet';
+import { fetchOverpass } from '../../../services/overpass';
 
 import { DARK_BASEMAP } from '../../../config/basemaps';
 // --- STYLING ---
 const DARK_MATTER_URL = DARK_BASEMAP.url;
 const DARK_MATTER_ATTR = DARK_BASEMAP.attribution;
 
-// --- RELIABLE OVERPASS MIRRORS ---
-const OVERPASS_MIRRORS = [
-  'https://lz4.overpass-api.de/api/interpreter',
-  'https://z.overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter'
-];
 
 // --- PERFORMANCE: CANVAS RENDERER ---
 const canvasRenderer = L.canvas({ padding: 0.5 });
@@ -171,22 +166,9 @@ const MarketScanner: React.FC<MarketScannerProps> = ({ existingCustomers, onBack
 
     const query = `[out:json][timeout:${marketSettings.searchTimeoutSeconds}];(nwr["shop"~"pet|fodder|supermarket|grocery|convenience"](${bbox});nwr["amenity"~"veterinary"](${bbox});nwr["healthcare"~"veterinary"](${bbox});nwr["name"~"${combinedKeywords}",i](${bbox});nwr["name:en"~"${englishPet}|${englishRetail}|${englishVet}",i](${bbox});nwr["name:ar"~"${arabicPet}|${arabicRetail}|${arabicVet}",i](${bbox}););out center;`;
 
-    const fetchWithFailover = async (retryCount = 0): Promise<any> => {
-      const mirrorIndex = retryCount % OVERPASS_MIRRORS.length;
-      const endpoint = OVERPASS_MIRRORS[mirrorIndex];
-      try {
-        const response = await fetch(endpoint, { method: 'POST', body: query });
-        if (response.status === 429) throw new Error("Limit exceeded. Wait 15s.");
-        if (!response.ok) throw new Error("Mirror error. Retrying...");
-        return await response.json();
-      } catch (err: any) {
-        if (retryCount < 2) return fetchWithFailover(retryCount + 1);
-        throw err;
-      }
-    };
 
     try {
-      const data = await fetchWithFailover();
+      const data = await fetchOverpass(query);
       const results = data.elements;
       if (!results) throw new Error("No trade data returned.");
 

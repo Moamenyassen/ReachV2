@@ -1,0 +1,57 @@
+/**
+ * Overpass API client for the market scanners.
+ *
+ * The main public server (overpass-api.de) has permanently banned requests
+ * coming from the Reach site (it answers HTTP 200 with an "error" JSON), and
+ * overpass.kumi.systems answers 200 with an XML runtime error. Both used to be
+ * read as "0 results". This client tries each server in turn and treats any
+ * reply that is not a valid result as a failure, so the next one is tried.
+ *
+ * Public Overpass servers are shared and best effort. For a paying product,
+ * run our own Overpass instance or use a commercial places API.
+ */
+export const OVERPASS_ENDPOINTS = [
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://overpass-api.de/api/interpreter',
+];
+
+export interface OverpassResult {
+    elements: any[];
+    [key: string]: any;
+}
+
+const tryEndpoint = async (endpoint: string, query: string, signal?: AbortSignal): Promise<OverpassResult> => {
+    const res = await fetch(endpoint, { method: 'POST', body: query, signal });
+    if (res.status === 429) throw new Error('Rate limited');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    let data: any;
+    try {
+        data = JSON.parse(text);
+    } catch {
+        throw new Error('Server returned an error page');
+    }
+    if (data?.error) throw new Error(String(data.error));
+    if (typeof data?.remark === 'string' && /runtime error|timed out|out of memory/i.test(data.remark)) {
+        throw new Error(data.remark);
+    }
+    if (!Array.isArray(data?.elements)) throw new Error('Unexpected reply');
+    return data;
+};
+
+/** Run an Overpass QL query, trying each public server until one answers. */
+export const fetchOverpass = async (query: string, signal?: AbortSignal): Promise<OverpassResult> => {
+    const errors: string[] = [];
+    for (const endpoint of OVERPASS_ENDPOINTS) {
+        try {
+            return await tryEndpoint(endpoint, query, signal);
+        } catch (e: any) {
+            if (signal?.aborted) throw e;
+            errors.push(`${new URL(endpoint).host}: ${e?.message || e}`);
+        }
+    }
+    console.warn('[overpass] all servers failed', errors);
+    throw new Error('Map data servers are busy or unavailable right now. Please try again in a minute.');
+};

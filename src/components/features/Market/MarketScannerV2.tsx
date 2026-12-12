@@ -16,16 +16,12 @@ import {
 } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup, useMap, CircleMarker } from 'react-leaflet';
 import L from 'leaflet';
+import { fetchOverpass } from '../../../services/overpass';
 
 import { DARK_BASEMAP } from '../../../config/basemaps';
 const DARK_TILE_URL = DARK_BASEMAP.url;
 const DARK_TILE_ATTR = DARK_BASEMAP.attribution;
 
-const OVERPASS_MIRRORS = [
-    'https://lz4.overpass-api.de/api/interpreter',
-    'https://z.overpass-api.de/api/interpreter',
-    'https://overpass.kumi.systems/api/interpreter'
-];
 
 const canvasRenderer = L.canvas({ padding: 0.5 });
 
@@ -517,21 +513,8 @@ const MarketScannerV2: React.FC<MarketScannerV2Props> = ({
 
         const query = `[out:json][timeout:${marketSettings.searchTimeoutSeconds}];(${fragments});out center;`;
 
-        const fetchWithFailover = async (retry = 0): Promise<any> => {
-            const endpoint = OVERPASS_MIRRORS[retry % OVERPASS_MIRRORS.length];
-            try {
-                const r = await fetch(endpoint, { method: 'POST', body: query });
-                if (r.status === 429) throw new Error('Rate limited. Wait ~15s and retry.');
-                if (!r.ok) throw new Error(`Overpass mirror error (${r.status}).`);
-                return await r.json();
-            } catch (e: any) {
-                if (retry < 2) return fetchWithFailover(retry + 1);
-                throw e;
-            }
-        };
-
         try {
-            const data = await fetchWithFailover();
+            const data = await fetchOverpass(query);
             const elements = data?.elements || [];
             const localCustomers = scopedCustomers.filter(c => bounds.contains([c.lat, c.lng]));
 
