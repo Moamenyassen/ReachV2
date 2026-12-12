@@ -821,7 +821,7 @@ const MarketScannerV2: React.FC<MarketScannerV2Props> = ({
                     style={{ height: '100%', width: '100%' }}
                     zoomControl={false} preferCanvas={true}
                 >
-                    <VectorBasemap variant="dark" />
+                    <VectorBasemap variant="dark" showRetail={false} />
                     <MapHandler />
 
                     {/* Existing customers — colored by route */}

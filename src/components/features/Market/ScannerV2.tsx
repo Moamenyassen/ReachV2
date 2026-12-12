@@ -563,7 +563,7 @@ const ScannerV2: React.FC<ScannerV2Props> = ({ onBack, allCustomers = [], onSave
                     zoomControl={false}
                     className="bg-slate-900"
                 >
-                    <VectorBasemap variant="dark" />
+                    <VectorBasemap variant="dark" showRetail={false} />
                     <MapHandler />
 
                     {/* Render Markers */}

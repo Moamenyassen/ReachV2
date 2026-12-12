@@ -107,22 +107,33 @@ const retailLayers = (variant: BasemapVariant) => {
     ];
 };
 
-const styleCache: Partial<Record<BasemapVariant, Promise<any>>> = {};
+const styleCache: Record<string, Promise<any>> = {};
 
-const loadStyle = (variant: BasemapVariant): Promise<any> => {
-    if (!styleCache[variant]) {
-        styleCache[variant] = fetch(STYLE_URLS[variant])
+/**
+ * showRetail true: base style + coloured retail dots.
+ * showRetail false: base style with every point of interest removed, so a
+ * scanner map stays clean until a scan draws its own results.
+ */
+const loadStyle = (variant: BasemapVariant, showRetail: boolean): Promise<any> => {
+    const key = `${variant}:${showRetail}`;
+    if (!styleCache[key]) {
+        styleCache[key] = fetch(STYLE_URLS[variant])
             .then(r => {
                 if (!r.ok) throw new Error(`Map style ${r.status}`);
                 return r.json();
             })
-            .then(style => ({ ...style, layers: [...style.layers, ...retailLayers(variant)] }))
+            .then(style => ({
+                ...style,
+                layers: showRetail
+                    ? [...style.layers, ...retailLayers(variant)]
+                    : style.layers.filter((l: any) => l['source-layer'] !== 'poi'),
+            }))
             .catch(err => {
-                delete styleCache[variant];
+                delete styleCache[key];
                 throw err;
             });
     }
-    return styleCache[variant]!;
+    return styleCache[key];
 };
 
 const VectorBasemap: React.FC<{ variant?: BasemapVariant; showRetail?: boolean }> = ({
@@ -142,12 +153,8 @@ const VectorBasemap: React.FC<{ variant?: BasemapVariant; showRetail?: boolean }
             layer.addTo(map);
         };
 
-        if (showRetail) {
-            // If the style cannot be fetched, fall back to the plain style URL.
-            loadStyle(variant).then(add).catch(() => add(STYLE_URLS[variant]));
-        } else {
-            add(STYLE_URLS[variant]);
-        }
+        // If the style cannot be fetched, fall back to the plain style URL.
+        loadStyle(variant, showRetail).then(add).catch(() => add(STYLE_URLS[variant]));
 
         return () => {
             cancelled = true;

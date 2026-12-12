@@ -258,7 +258,7 @@ const MarketScanner: React.FC<MarketScannerProps> = ({ existingCustomers, onBack
         {/* @ts-ignore */}
         <MapContainer center={[23.8859, 45.0792]} zoom={6} style={{ height: '100%', width: '100%' }} zoomControl={false} preferCanvas={true}>
           {/* @ts-ignore */}
-          <VectorBasemap variant="dark" />
+          <VectorBasemap variant="dark" showRetail={false} />
           <MapHandler />
           {uniqueExistingClients.map((c, i) => (
             // @ts-ignore
