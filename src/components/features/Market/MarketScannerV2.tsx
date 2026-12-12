@@ -58,7 +58,7 @@ const namesMatch = (a?: string, b?: string): boolean => {
 };
 
 // ─── Lead Categories ────────────────────────────────────────────
-type Channel = 'modern_trade' | 'traditional_trade' | 'horeca' | 'healthcare' | 'other';
+type Channel = 'modern_trade' | 'traditional_trade' | 'fuel' | 'horeca' | 'healthcare' | 'other';
 
 interface LeadCategory {
     id: string;
@@ -74,6 +74,7 @@ interface LeadCategory {
 const CHANNEL_META: Record<Channel, { label: string; labelAr: string; color: string; icon: React.ElementType }> = {
     modern_trade:      { label: 'Modern Trade',      labelAr: 'التجارة الحديثة',      color: 'text-emerald-300', icon: Store       },
     traditional_trade: { label: 'Traditional Trade', labelAr: 'التجارة التقليدية',    color: 'text-orange-300',  icon: ShoppingBag },
+    fuel:              { label: 'Petrol Stations',   labelAr: 'محطات الوقود',         color: 'text-rose-300',    icon: Fuel        },
     horeca:            { label: 'HoReCa',            labelAr: 'فندقة ومطاعم',         color: 'text-pink-300',    icon: Coffee      },
     healthcare:        { label: 'Healthcare',        labelAr: 'الصحة',                color: 'text-sky-300',     icon: Stethoscope },
     other:             { label: 'Other',             labelAr: 'أخرى',                 color: 'text-slate-300',   icon: Layers      },
@@ -107,7 +108,7 @@ const LEAD_CATEGORIES: LeadCategory[] = [
     { id: 'pet_shop',     label: 'Pet Shops',       labelAr: 'محل حيوانات',       icon: PawPrint,     color: 'text-purple-400',  hex: '#a855f7', channel: 'other',      overpass: 'nwr["shop"~"^(pet|fodder)$"]' },
     { id: 'clinic',       label: 'Clinics',         labelAr: 'عيادة / مستشفى',   icon: Stethoscope,  color: 'text-sky-400',     hex: '#0ea5e9', channel: 'healthcare', overpass: 'nwr["amenity"="clinic"]' },
     { id: 'pet_clinic',   label: 'Pet Clinics',     labelAr: 'عيادة بيطرية',      icon: Stethoscope,  color: 'text-fuchsia-400', hex: '#d946ef', channel: 'healthcare', overpass: 'nwr["amenity"="veterinary"];nwr["healthcare"="veterinary"]' },
-    { id: 'petrol',       label: 'Petrol Stations', labelAr: 'محطة وقود',         icon: Fuel,         color: 'text-rose-400',    hex: '#f43f5e', channel: 'other',      overpass: 'nwr["amenity"="fuel"]' },
+    { id: 'petrol',       label: 'Petrol Stations', labelAr: 'محطة وقود',         icon: Fuel,         color: 'text-rose-400',    hex: '#f43f5e', channel: 'fuel',       overpass: 'nwr["amenity"="fuel"]' },
     { id: 'hospital',     label: 'Hospitals',       labelAr: 'مستشفيات',          icon: Hospital,     color: 'text-red-400',     hex: '#ef4444', channel: 'healthcare', overpass: 'nwr["amenity"="hospital"]' },
 ];
 
@@ -530,8 +531,11 @@ const MarketScannerV2: React.FC<MarketScannerV2Props> = ({
                 seen.add(idKey);
 
                 const tags = el.tags || {};
-                const nameEn = tags['name:en'] || tags.name || 'Unnamed';
-                const nameAr = tags['name:ar'] || '';
+                // Shops mapped without a name: fall back to the brand or operator.
+                let nameEn = tags['name:en'] || tags.name || tags['brand:en'] || tags.brand || tags['operator:en'] || tags.operator || '';
+                let nameAr = tags['name:ar'] || tags['brand:ar'] || tags['operator:ar'] || '';
+                const hasName = !!(nameEn || nameAr);
+                if (!nameEn) nameEn = nameAr;
                 const osmType = (tags.shop || tags.amenity || tags.healthcare || 'unit').toString().replace(/_/g, ' ');
                 const phone = tags.phone || tags['contact:phone'] || tags['contact:mobile'] || '—';
                 const address = tags['addr:street'] || tags['addr:full'] || tags['addr:place'] || '—';
@@ -577,6 +581,12 @@ const MarketScannerV2: React.FC<MarketScannerV2Props> = ({
                 const categoryId = candidates.find(c => selectedCategories.includes(c));
                 if (!categoryId) continue;
 
+                if (!hasName) {
+                    const c = CATEGORY_BY_ID[categoryId];
+                    nameEn = `${c?.label || 'Shop'} (no name)`;
+                    nameAr = `${c?.labelAr || 'محل'} بدون اسم`;
+                }
+
                 // ── Duplicate detection — exclude entirely if matches an existing customer ──
                 // Rule 1: geographic — within DUPLICATE_THRESHOLD_KM (20m) of any customer
                 // Rule 2: name validation — within NAME_MATCH_RADIUS_KM (100m) AND names match
@@ -614,12 +624,12 @@ const MarketScannerV2: React.FC<MarketScannerV2Props> = ({
                 // Metadata richness (max 35 pts)
                 if (phone && phone !== '—') { score += 18; aiTags.push('Phone listed'); }
                 if (address && address !== '—') { score += 12; aiTags.push('Has address'); }
-                if (nameAr && nameAr.length > 0) { score += 5; aiTags.push('Bilingual'); }
+                if (hasName && nameAr && nameAr.length > 0) { score += 5; aiTags.push('Bilingual'); }
 
                 // Channel value (max 25 pts)
                 const cat = CATEGORY_BY_ID[categoryId];
                 const channelScores: Record<Channel, number> = {
-                    modern_trade: 25, traditional_trade: 22, horeca: 18, healthcare: 14, other: 10
+                    modern_trade: 25, traditional_trade: 22, fuel: 20, horeca: 18, healthcare: 14, other: 10
                 };
                 if (cat) score += channelScores[cat.channel];
 
@@ -633,7 +643,7 @@ const MarketScannerV2: React.FC<MarketScannerV2Props> = ({
                 }
 
                 // Bonus
-                if (nameEn && nameEn.length > 4 && nameEn !== 'Unnamed') { score += 8; }
+                if (hasName && nameEn.length > 4) { score += 8; }
                 if (cat && cat.channel === 'modern_trade') aiTags.push('High-value channel');
 
                 fresh.push({
@@ -1100,9 +1110,9 @@ const MarketScannerV2: React.FC<MarketScannerV2Props> = ({
                     {/* Quick AI presets */}
                     <div className="mb-1.5 grid grid-cols-3 gap-1">
                         <button
-                            onClick={() => setSelectedCategories(LEAD_CATEGORIES.filter(c => c.channel === 'modern_trade' || c.channel === 'traditional_trade').map(c => c.id))}
+                            onClick={() => setSelectedCategories(LEAD_CATEGORIES.filter(c => c.channel === 'modern_trade' || c.channel === 'traditional_trade' || c.channel === 'fuel').map(c => c.id))}
                             className="text-[8px] font-black uppercase tracking-wider px-1 py-1 rounded-md bg-gradient-to-r from-orange-500/15 to-emerald-500/15 border border-orange-500/30 text-orange-200 hover:brightness-125 transition-all"
-                            title="Modern + Traditional Trade"
+                            title="Modern + Traditional Trade + Petrol Stations"
                         >
                             {isAr ? '⚡ بضائع استهلاكية' : '⚡ FMCG'}
                         </button>
@@ -1123,7 +1133,7 @@ const MarketScannerV2: React.FC<MarketScannerV2Props> = ({
                     </div>
 
                     {/* Grouped categories — channels collapsible */}
-                    {(['modern_trade', 'traditional_trade', 'horeca', 'healthcare', 'other'] as Channel[]).map(ch => {
+                    {(['modern_trade', 'traditional_trade', 'fuel', 'horeca', 'healthcare', 'other'] as Channel[]).map(ch => {
                         const cats = LEAD_CATEGORIES.filter(c => c.channel === ch);
                         if (cats.length === 0) return null;
                         const ChIcon = CHANNEL_META[ch].icon;
