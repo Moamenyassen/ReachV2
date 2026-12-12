@@ -5,7 +5,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { BranchConfig } from '../../../types';
 
-import { DARK_BASEMAP } from '../../../config/basemaps';
+import VectorBasemap from '../../maps/VectorBasemap';
 // --- Display-name normalization ---
 // If every branch shares the same leading or trailing token (e.g. "Jeddah Consumer", "Riyadh Consumer"),
 // strip the common token so labels stay short and unique.
@@ -413,9 +413,7 @@ const ReachCommandMap: React.FC<ReachCommandMapProps> = ({ companyLocation, comp
                 style={{ width: '100%', height: '100%', background: '#020617' }}
             >
                 {/* Dark Matter Tiles */}
-                <TileLayer
-                    {...({ attribution: DARK_BASEMAP.attribution, url: DARK_BASEMAP.url, maxNativeZoom: DARK_BASEMAP.maxNativeZoom } as any)}
-                />
+                <VectorBasemap variant="dark" />
 
                 {/* Operational Border - Enhanced Visibility */}
                 {activeBorder && (

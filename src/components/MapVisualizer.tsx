@@ -7,6 +7,7 @@ import L from 'leaflet';
 import { Customer } from '../types';
 
 import { DARK_BASEMAP, LIGHT_BASEMAP } from '../config/basemaps';
+import VectorBasemap from './maps/VectorBasemap';
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 /** Maximum markers rendered before we switch to simplified dots for performance */
@@ -306,7 +307,9 @@ const MapVisualizer: React.FC<MapVisualizerProps> = ({
         <MapResizer />
         <ZoomControl position="bottomright" />
         <ScaleControl position="bottomleft" />
-        <TileLayer key={tile.url} url={tile.url} attribution={tile.attribution} maxZoom={tile.maxZoom || 19} maxNativeZoom={tile.maxNativeZoom} />
+        {theme === 'satellite'
+          ? <TileLayer key={tile.url} url={tile.url} attribution={tile.attribution} maxZoom={tile.maxZoom || 19} maxNativeZoom={tile.maxNativeZoom} />
+          : <VectorBasemap key={theme} variant={theme} />}
 
         <FitBounds markers={allMarkers} />
         <AutoFocusControl markers={allMarkers} />

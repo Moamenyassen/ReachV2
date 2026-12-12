@@ -4,7 +4,7 @@ import { OptimizationSuggestion } from '../../../types/optimizer';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, Tooltip, useMap } from 'react-leaflet';
 import L from 'leaflet';
 
-import { DARK_BASEMAP } from '../../../config/basemaps';
+import VectorBasemap from '../../maps/VectorBasemap';
 interface RouteMapProps {
     selectedSuggestion?: OptimizationSuggestion;
     allSuggestions: OptimizationSuggestion[];
@@ -47,11 +47,7 @@ const RouteMap: React.FC<RouteMapProps> = ({ selectedSuggestion, allSuggestions 
             {/* @ts-ignore */}
             <MapContainer center={center} zoom={11} style={{ width: '100%', height: '100%', background: '#0a0a0a' }}>
                 {/* @ts-ignore */}
-                <TileLayer
-                    url={DARK_BASEMAP.url}
-                    attribution={DARK_BASEMAP.attribution}
-                    maxNativeZoom={DARK_BASEMAP.maxNativeZoom}
-                />
+                <VectorBasemap variant="dark" />
 
                 <MapBounds />
 
