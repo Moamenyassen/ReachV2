@@ -373,18 +373,20 @@ const Login: React.FC<LoginProps> = ({ onAttemptLogin, onSysAdminLogin, language
                 )}
 
                 <div className="space-y-2 group">
-                  <label className="text-xs font-bold uppercase tracking-wider text-indigo-300/70">Email Address</label>
+                  <label className="text-xs font-bold uppercase tracking-wider text-indigo-300/70">Username or Email</label>
                   <div className="relative">
                     <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-indigo-400 group-focus-within:text-white transition-colors" />
                     <input
-                      type="email"
+                      type="text"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       className="w-full rounded-xl py-4 pl-12 pr-4 bg-white/5 border border-white/10 text-white placeholder-white/20 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
-                      placeholder="you@company.com"
+                      placeholder="username or you@company.com"
                       required
                       disabled={lockoutRemaining > 0}
-                      autoComplete="email"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      spellCheck={false}
                     />
                   </div>
                 </div>

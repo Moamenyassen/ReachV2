@@ -263,7 +263,9 @@ const App: React.FC = () => {
 
         const savedUser = (() => { try { const s = localStorage.getItem('rg_v2_user'); return s ? JSON.parse(s) : null; } catch { return null; } })();
 
-        if (session?.user) {
+        if (session?.user?.app_metadata?.sysadmin) {
+          // Sysadmin session (see sysadminApi.login): no app_users profile to load.
+        } else if (session?.user) {
           // Resolve user by email (auth_user_id may not be set for users registered via registerGlobalUser)
           const email = session.user.email || savedUser?.email;
           const dbUser = await refreshUserFromDB(savedUser?.id || '', email);

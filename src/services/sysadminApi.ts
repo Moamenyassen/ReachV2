@@ -5,6 +5,7 @@
  * token and checks the caller exists in `public.sysadmins`.
  */
 import { supabase } from './supabase';
+import { sysadminAuthEmail } from './authService';
 
 const API_BASE =
     (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_API_BASE) ||
@@ -82,20 +83,26 @@ export const ALL_PERMISSIONS: Permission[] = [
 ];
 
 export const sysadminApi = {
-    login: (email: string, password: string) => fetch(`${API_BASE}/sysadmin/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-    }).then(async res => {
-        if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-        const data = await res.json();
-        if (data.token) {
-            localStorage.setItem('rg_sysadmin_token', data.token);
+    // Sysadmins sign in with Supabase Auth: their auth account shares the
+    // system_users id, so RLS sees them as sysadmin (public.is_sysadmin()).
+    // This works without the Python backend.
+    login: async (email: string, password: string) => {
+        const { data, error } = await supabase.auth.signInWithPassword({
+            email: await sysadminAuthEmail(email),
+            password,
+        });
+        if (error || !data.session) throw new Error('Invalid email or password.');
+        const { data: isSys, error: rpcError } = await supabase.rpc('is_sysadmin');
+        if (rpcError || !isSys) {
+            await supabase.auth.signOut();
+            throw new Error('Not a sysadmin account.');
         }
-        return data;
-    }),
+        localStorage.removeItem('rg_sysadmin_token');
+        return { token: data.session.access_token, sysadmin_id: data.user?.id };
+    },
     logout: async () => {
         localStorage.removeItem('rg_sysadmin_token');
+        await supabase.auth.signOut();
     },
     verify: () => get<VerifyResponse>('/sysadmin/verify'),
     geminiUsage: (days = 30) => get<{ rows: any[] }>(`/sysadmin/usage/gemini?days=${days}`),

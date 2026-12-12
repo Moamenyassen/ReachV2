@@ -67,6 +67,33 @@ export const onAuthStateChange = (callback: (state: AuthState) => void) => {
 };
 
 // ==========================================
+// LOGIN NAMES
+// ==========================================
+// Company users sign in with a username; sysadmins with their email. Both map
+// to a private Supabase Auth email that nobody sees. These must match
+// public.username_to_auth_email and public.sysadmin_auth_email in
+// db/2026_12_12_username_login.sql.
+
+const sha256Hex32 = async (text: string): Promise<string> => {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 32);
+};
+
+export const usernameToAuthEmail = async (username: string): Promise<string> => {
+  const u = username.trim().toLowerCase();
+  if (u.includes('@')) return u;
+  if (/^[a-z0-9._-]{1,60}$/.test(u)) return `${u}@users.reach.internal`;
+  return `u-${await sha256Hex32(u)}@users.reach.internal`;
+};
+
+export const sysadminAuthEmail = async (email: string): Promise<string> =>
+  `sys-${await sha256Hex32(email.trim().toLowerCase())}@sys.reach.internal`;
+
+// ==========================================
 // AUTHENTICATION METHODS
 // ==========================================
 
@@ -76,7 +103,7 @@ export const onAuthStateChange = (callback: (state: AuthState) => void) => {
  */
 export const signIn = async (email: string, password: string): Promise<User> => {
   const { data, error } = await supabase.auth.signInWithPassword({
-    email,
+    email: await usernameToAuthEmail(email),
     password
   });
 
