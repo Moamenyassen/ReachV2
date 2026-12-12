@@ -19,10 +19,8 @@ import { MapContainer, TileLayer, Marker, Popup, useMap, CircleMarker } from 're
 import L from 'leaflet';
 import { fetchOverpass } from '../../../services/overpass';
 
-import { DARK_BASEMAP } from '../../../config/basemaps';
+import VectorBasemap from '../../maps/VectorBasemap';
 // --- STYLING ---
-const DARK_MATTER_URL = DARK_BASEMAP.url;
-const DARK_MATTER_ATTR = DARK_BASEMAP.attribution;
 
 
 // --- PERFORMANCE: CANVAS RENDERER ---
@@ -260,7 +258,7 @@ const MarketScanner: React.FC<MarketScannerProps> = ({ existingCustomers, onBack
         {/* @ts-ignore */}
         <MapContainer center={[23.8859, 45.0792]} zoom={6} style={{ height: '100%', width: '100%' }} zoomControl={false} preferCanvas={true}>
           {/* @ts-ignore */}
-          <TileLayer url={DARK_MATTER_URL} attribution={DARK_MATTER_ATTR} maxNativeZoom={DARK_BASEMAP.maxNativeZoom} />
+          <VectorBasemap variant="dark" />
           <MapHandler />
           {uniqueExistingClients.map((c, i) => (
             // @ts-ignore
