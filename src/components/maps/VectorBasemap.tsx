@@ -5,6 +5,11 @@
  * December 2026. Vector tiles give sharp maps at every zoom level, with city,
  * district and street names in English and Arabic.
  *
+ * On top of the base style it draws retail points of interest from
+ * OpenStreetMap, colour coded: fuel stations (orange), supermarkets and
+ * grocery / mini markets (green), shops and malls (violet), pharmacies (blue)
+ * and bakeries (yellow). Dots from zoom 12, names from zoom 15.
+ *
  * Use inside a <MapContainer>:  <VectorBasemap variant="dark" />
  */
 import React, { useEffect } from 'react';
@@ -26,20 +31,114 @@ const ATTRIBUTION =
     '&copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> ' +
     'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 
-const VectorBasemap: React.FC<{ variant?: BasemapVariant }> = ({ variant = 'dark' }) => {
+/** OpenMapTiles poi classes shown as retail. Mini markets are class "grocery". */
+export const RETAIL_POI_COLORS: Record<string, string> = {
+    fuel: '#f97316',
+    grocery: '#22c55e',
+    shop: '#a78bfa',
+    pharmacy: '#38bdf8',
+    bakery: '#eab308',
+};
+
+const retailFilter = ['match', ['get', 'class'], Object.keys(RETAIL_POI_COLORS), true, false];
+const retailColor = [
+    'match', ['get', 'class'],
+    ...Object.entries(RETAIL_POI_COLORS).flat(),
+    '#a78bfa',
+];
+const poiName = [
+    'case', ['has', 'name:nonlatin'],
+    ['concat', ['get', 'name:latin'], '\n', ['get', 'name:nonlatin']],
+    ['coalesce', ['get', 'name_en'], ['get', 'name']],
+];
+
+const retailLayers = (variant: BasemapVariant) => {
+    const halo = variant === 'dark' ? '#0b1020' : '#ffffff';
+    return [
+        {
+            id: 'reach_retail_dot',
+            type: 'circle',
+            source: 'openmaptiles',
+            'source-layer': 'poi',
+            minzoom: 12,
+            filter: retailFilter,
+            paint: {
+                'circle-color': retailColor,
+                'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 2.5, 16, 6],
+                'circle-stroke-color': halo,
+                'circle-stroke-width': 1,
+            },
+        },
+        {
+            id: 'reach_retail_label',
+            type: 'symbol',
+            source: 'openmaptiles',
+            'source-layer': 'poi',
+            minzoom: 15,
+            filter: retailFilter,
+            layout: {
+                'text-field': poiName,
+                'text-font': ['Noto Sans Regular'],
+                'text-size': 11,
+                'text-anchor': 'top',
+                'text-offset': [0, 0.7],
+                'text-max-width': 9,
+            },
+            paint: {
+                'text-color': retailColor,
+                'text-halo-color': halo,
+                'text-halo-width': 1.2,
+            },
+        },
+    ];
+};
+
+const styleCache: Partial<Record<BasemapVariant, Promise<any>>> = {};
+
+const loadStyle = (variant: BasemapVariant): Promise<any> => {
+    if (!styleCache[variant]) {
+        styleCache[variant] = fetch(STYLE_URLS[variant])
+            .then(r => {
+                if (!r.ok) throw new Error(`Map style ${r.status}`);
+                return r.json();
+            })
+            .then(style => ({ ...style, layers: [...style.layers, ...retailLayers(variant)] }))
+            .catch(err => {
+                delete styleCache[variant];
+                throw err;
+            });
+    }
+    return styleCache[variant]!;
+};
+
+const VectorBasemap: React.FC<{ variant?: BasemapVariant; showRetail?: boolean }> = ({
+    variant = 'dark',
+    showRetail = true,
+}) => {
     const map = useMap();
 
     useEffect(() => {
-        const layer = (L as any).maplibreGL({
-            style: STYLE_URLS[variant],
-            attribution: ATTRIBUTION,
-            interactive: false,
-        });
-        layer.addTo(map);
-        return () => {
-            map.removeLayer(layer);
+        let layer: any = null;
+        let cancelled = false;
+
+        const add = (style: any) => {
+            if (cancelled) return;
+            layer = (L as any).maplibreGL({ style, attribution: ATTRIBUTION, interactive: false });
+            layer.addTo(map);
         };
-    }, [map, variant]);
+
+        if (showRetail) {
+            // If the style cannot be fetched, fall back to the plain style URL.
+            loadStyle(variant).then(add).catch(() => add(STYLE_URLS[variant]));
+        } else {
+            add(STYLE_URLS[variant]);
+        }
+
+        return () => {
+            cancelled = true;
+            if (layer) map.removeLayer(layer);
+        };
+    }, [map, variant, showRetail]);
 
     return null;
 };
