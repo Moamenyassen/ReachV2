@@ -7,6 +7,8 @@ import {
     deleteCompany,
     forceDeleteCompany,
     addGlobalUser,
+    setUserPassword,
+    findUserByUsername,
     uploadCompanyLogo,
     getCustomerHistory,
     saveSystemSetting,
@@ -170,6 +172,10 @@ const SysAdminCustomers: React.FC = () => {
                     features: selectedFeatures,
                     isActive: selectedCompany.isActive // Preserve status
                 });
+                // Password field is "(Unchanged)" unless filled in.
+                if (adminUser.trim() && adminPass.trim()) {
+                    await setUserPassword(adminUser.trim(), adminPass, selectedCompany.id);
+                }
             } else {
                 if (!adminUser.trim() || !adminPass.trim()) {
                     setBanner({ type: 'error', message: 'Admin username and password are required' });
@@ -267,15 +273,25 @@ const SysAdminCustomers: React.FC = () => {
         if (!selectedCompany) return;
         setLinking(true);
         try {
-            await addGlobalUser({
-                username: linkAdminUser,
-                password: linkAdminPass,
-                role: UserRole.ADMIN,
-                isActive: true,
-                companyId: selectedCompany.id,
-                branchIds: []
-            });
-            await updateCompany(selectedCompany.id, { adminUsername: linkAdminUser });
+            const username = linkAdminUser.trim();
+            const existing = await findUserByUsername(username);
+            if (existing) {
+                // Existing user: only reset the password, never move it to another company.
+                if (existing.company_id && existing.company_id !== selectedCompany.id) {
+                    throw new Error(`Username "${username}" belongs to another company.`);
+                }
+                await setUserPassword(username, linkAdminPass, existing.company_id || undefined);
+            } else {
+                await addGlobalUser({
+                    username,
+                    password: linkAdminPass,
+                    role: UserRole.ADMIN,
+                    isActive: true,
+                    companyId: selectedCompany.id,
+                    branchIds: []
+                });
+            }
+            await updateCompany(selectedCompany.id, { adminUsername: username });
             setIsLinkModalOpen(false);
             setSelectedCompany(null);
         } catch (e: any) {

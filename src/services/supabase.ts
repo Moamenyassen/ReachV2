@@ -1504,16 +1504,43 @@ export const updateCompany = async (id: string, updates: Partial<Company>) => {
     if (updates.isActive !== undefined) rowUpdates.is_active = updates.isActive;
     if (updates.features) rowUpdates.features = updates.features;
     if (updates.settings) rowUpdates.settings = updates.settings;
+    if (updates.adminUsername !== undefined) rowUpdates.admin_username = updates.adminUsername;
+    if (updates.expirationDate !== undefined) rowUpdates.expiration_date = updates.expirationDate;
+    if (updates.logoUrl !== undefined) rowUpdates.logo_url = updates.logoUrl;
 
-    const { data, error } = await supabase
-        .from('companies')
-        .update(rowUpdates)
-        .eq('id', id)
-        .select()
-        .single();
+    // An empty PATCH matches no row and .single() then fails with
+    // "Cannot coerce the result to a single JSON object".
+    const query = Object.keys(rowUpdates).length
+        ? supabase.from('companies').update(rowUpdates).eq('id', id)
+        : supabase.from('companies').select('*').eq('id', id);
+    const { data, error } = await query.select().maybeSingle();
 
     if (error) throw error;
+    if (!data) throw new Error('Company not found or you do not have access to it.');
     return mapRowToCompany(data);
+};
+
+/**
+ * Set a company user's password. The app_users_provision_auth trigger moves
+ * it into Supabase Auth (creating the login if needed) and blanks the column.
+ */
+export const setUserPassword = async (username: string, password: string, companyId?: string) => {
+    let query = supabase.from('app_users').update({ password }).eq('username', username);
+    if (companyId) query = query.eq('company_id', companyId);
+    const { data, error } = await query.select('id');
+    if (error) throw new Error(error.message);
+    if (!data || data.length === 0) throw new Error(`User "${username}" was not found in this company.`);
+};
+
+/** Find a user by username (any company the caller can see). */
+export const findUserByUsername = async (username: string) => {
+    const { data, error } = await supabase
+        .from('app_users')
+        .select('id, username, company_id, role')
+        .eq('username', username)
+        .maybeSingle();
+    if (error) throw new Error(error.message);
+    return data as { id: string; username: string; company_id: string | null; role: string } | null;
 };
 
 export const subscribeToCompany = (companyId: string, callback: (company: Company | null) => void) => {
