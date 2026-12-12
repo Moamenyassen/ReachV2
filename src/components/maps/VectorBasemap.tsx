@@ -15,8 +15,22 @@
 import React, { useEffect } from 'react';
 import { useMap } from 'react-leaflet';
 import L from 'leaflet';
+import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import '@maplibre/maplibre-gl-leaflet';
+// Arabic shaping: without this plugin MapLibre draws Arabic names as separate,
+// reversed letters. Served from public/vendor (no CDN), loaded once, lazily.
+const rtlTextPluginUrl = `${import.meta.env.BASE_URL}vendor/mapbox-gl-rtl-text.js`;
+
+const ensureRtlTextPlugin = () => {
+    try {
+        const status = (maplibregl as any).getRTLTextPluginStatus?.();
+        if (status && status !== 'unavailable') return;
+        (maplibregl as any).setRTLTextPlugin(rtlTextPluginUrl, true)?.catch?.(() => {});
+    } catch {
+        // Already set: ignore.
+    }
+};
 
 export type BasemapVariant = 'dark' | 'light' | 'street';
 
@@ -118,6 +132,7 @@ const VectorBasemap: React.FC<{ variant?: BasemapVariant; showRetail?: boolean }
     const map = useMap();
 
     useEffect(() => {
+        ensureRtlTextPlugin();
         let layer: any = null;
         let cancelled = false;
 

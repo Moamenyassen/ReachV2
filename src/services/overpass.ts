@@ -7,9 +7,16 @@
  * read as "0 results". This client tries each server in turn and treats any
  * reply that is not a valid result as a failure, so the next one is tried.
  *
+ * First choice is our own /api/overpass Vercel Function, which calls the
+ * servers from the server side (no banned browser origin). If it is missing
+ * (local dev) or fails, the browser tries the public servers directly, each
+ * with a time limit so one hanging server cannot block the scan.
+ *
  * Public Overpass servers are shared and best effort. For a paying product,
  * run our own Overpass instance or use a commercial places API.
  */
+const PROXY_ENDPOINT = '/api/overpass';
+
 export const OVERPASS_ENDPOINTS = [
     'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
     'https://overpass.private.coffee/api/interpreter',
@@ -22,7 +29,25 @@ export interface OverpassResult {
     [key: string]: any;
 }
 
-const tryEndpoint = async (endpoint: string, query: string, signal?: AbortSignal): Promise<OverpassResult> => {
+const tryEndpoint = async (
+    endpoint: string,
+    query: string,
+    signal: AbortSignal | undefined,
+    timeoutMs: number,
+): Promise<OverpassResult> => {
+    const ac = new AbortController();
+    const onAbort = () => ac.abort();
+    signal?.addEventListener('abort', onAbort);
+    const timer = setTimeout(() => ac.abort(), timeoutMs);
+    try {
+        return await tryEndpointOnce(endpoint, query, ac.signal);
+    } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', onAbort);
+    }
+};
+
+const tryEndpointOnce = async (endpoint: string, query: string, signal: AbortSignal): Promise<OverpassResult> => {
     const res = await fetch(endpoint, { method: 'POST', body: query, signal });
     if (res.status === 429) throw new Error('Rate limited');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -44,12 +69,16 @@ const tryEndpoint = async (endpoint: string, query: string, signal?: AbortSignal
 /** Run an Overpass QL query, trying each public server until one answers. */
 export const fetchOverpass = async (query: string, signal?: AbortSignal): Promise<OverpassResult> => {
     const errors: string[] = [];
-    for (const endpoint of OVERPASS_ENDPOINTS) {
+    const attempts: Array<[string, number]> = [
+        [PROXY_ENDPOINT, 60000],
+        ...OVERPASS_ENDPOINTS.map(e => [e, 25000] as [string, number]),
+    ];
+    for (const [endpoint, timeoutMs] of attempts) {
         try {
-            return await tryEndpoint(endpoint, query, signal);
+            return await tryEndpoint(endpoint, query, signal, timeoutMs);
         } catch (e: any) {
             if (signal?.aborted) throw e;
-            errors.push(`${new URL(endpoint).host}: ${e?.message || e}`);
+            errors.push(`${endpoint}: ${e?.message || e}`);
         }
     }
     console.warn('[overpass] all servers failed', errors);
