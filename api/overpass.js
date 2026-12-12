@@ -80,7 +80,7 @@ export default async function handler(req, res) {
             res.status(200).json(data);
             return;
         } catch (e) {
-            errors.push(`${new URL(endpoint).host}: ${e?.name === 'AbortError' ? 'timeout' : e?.message || e}`);
+            errors.push(`${new URL(endpoint).host}: ${e?.name === 'AbortError' ? 'timeout' : (e?.message || e) + (e?.cause?.code ? ' ' + e.cause.code : '')}`);
         }
     }
     console.warn('[overpass proxy] all servers failed', errors);

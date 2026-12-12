@@ -15,6 +15,8 @@
  * Public Overpass servers are shared and best effort. For a paying product,
  * run our own Overpass instance or use a commercial places API.
  */
+import { fetchTilePois } from './tilePois';
+
 const PROXY_ENDPOINT = '/api/overpass';
 
 export const OVERPASS_ENDPOINTS = [
@@ -79,6 +81,19 @@ export const fetchOverpass = async (query: string, signal?: AbortSignal): Promis
         } catch (e: any) {
             if (signal?.aborted) throw e;
             errors.push(`${endpoint}: ${e?.message || e}`);
+        }
+    }
+    // Last resort: shops from the map's own vector tiles (bbox read from the query).
+    const m = query.match(/\((-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)\)/);
+    if (m) {
+        try {
+            const [s, w, n, e] = m.slice(1, 5).map(Number);
+            const data = await fetchTilePois(s, w, n, e, signal);
+            console.warn('[overpass] all servers failed, used map tiles instead', errors);
+            return data;
+        } catch (e: any) {
+            if (signal?.aborted) throw e;
+            errors.push(`map tiles: ${e?.message || e}`);
         }
     }
     console.warn('[overpass] all servers failed', errors);
