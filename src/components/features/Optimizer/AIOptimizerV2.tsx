@@ -14,8 +14,9 @@ import {
 import { MapContainer, TileLayer, CircleMarker, Polyline, Popup, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 
-const DARK_TILE_URL = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const DARK_TILE_ATTR = '&copy; OSM &copy; CARTO';
+import { DARK_BASEMAP } from '../../../config/basemaps';
+const DARK_TILE_URL = DARK_BASEMAP.url;
+const DARK_TILE_ATTR = DARK_BASEMAP.attribution;
 
 // ─── Tunables ─────────────────────────────────────────────────────────────
 // Minimum km saved before we surface a suggestion (avoids noise from tiny shifts)
@@ -1094,7 +1095,7 @@ const DetailDrawer: React.FC<{
                     {/* Map */}
                     <div className="relative h-80 md:h-[28rem] bg-slate-950">
                         <MapContainer center={[s.customer.lat, s.customer.lng]} zoom={12} style={{ height: '100%', width: '100%' }} zoomControl={false}>
-                            <TileLayer url={DARK_TILE_URL} attribution={DARK_TILE_ATTR} />
+                            <TileLayer url={DARK_TILE_URL} attribution={DARK_TILE_ATTR} maxNativeZoom={DARK_BASEMAP.maxNativeZoom} />
                             <FitBounds points={allPoints} />
 
                             {/* Current-day customers as YELLOW pins (filtered to customer's current visit day) */}

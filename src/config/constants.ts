@@ -1,3 +1,4 @@
+import { DARK_BASEMAP, STREET_BASEMAP } from './basemaps';
 
 import { MapPin, Truck, Calendar, FileSpreadsheet } from 'lucide-react';
 import { Branch, CompanySettings } from '../types';
@@ -99,8 +100,9 @@ Route B (102),102,10,Central Branch,Central,20002,Corner Shop,متجر الزا�
 export const MAP_LAYERS = {
   VOYAGER: {
     name: 'Standard',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    url: STREET_BASEMAP.url,
+    attribution: STREET_BASEMAP.attribution,
+    maxNativeZoom: STREET_BASEMAP.maxNativeZoom
   },
   GOOGLE_TRAFFIC: {
     name: 'Google Traffic',
@@ -114,8 +116,9 @@ export const MAP_LAYERS = {
   },
   DARK: {
     name: 'Dark Mode',
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    url: DARK_BASEMAP.url,
+    attribution: DARK_BASEMAP.attribution,
+    maxNativeZoom: DARK_BASEMAP.maxNativeZoom
   },
   STREETS: {
     name: 'Streets',

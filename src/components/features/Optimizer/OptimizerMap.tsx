@@ -6,6 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import { OptimizationSuggestion } from '../../../services/clientOptimizer';
 import { Users, Calendar, Target, ArrowLeftRight, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
+import { DARK_BASEMAP } from '../../../config/basemaps';
 // Fix Leaflet icons
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -237,8 +238,9 @@ const OptimizerMap: React.FC<OptimizerMapProps> = ({
                 zoomControl={false}
             >
                 <TileLayer
-                    url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-                    attribution='&copy; OpenStreetMap'
+                    url={DARK_BASEMAP.url}
+                    attribution={DARK_BASEMAP.attribution}
+                    maxNativeZoom={DARK_BASEMAP.maxNativeZoom}
                 />
                 <MapInvalidator />
                 <MapBoundsController points={mapPoints} />

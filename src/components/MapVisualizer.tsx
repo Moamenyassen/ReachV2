@@ -6,6 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { Customer } from '../types';
 
+import { DARK_BASEMAP, LIGHT_BASEMAP } from '../config/basemaps';
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 /** Maximum markers rendered before we switch to simplified dots for performance */
@@ -206,11 +207,11 @@ interface MapVisualizerProps {
 
 type MapTheme = 'street' | 'satellite' | 'dark' | 'light';
 
-const TILE_LAYERS: Record<MapTheme, { url: string; attribution: string; maxZoom?: number }> = {
+const TILE_LAYERS: Record<MapTheme, { url: string; attribution: string; maxZoom?: number; maxNativeZoom?: number }> = {
   street:    { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',                                                            attribution: '© OpenStreetMap', maxZoom: 19 },
   satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',                  attribution: '© Esri', maxZoom: 18 },
-  dark:      { url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',                                                 attribution: '© CARTO', maxZoom: 20 },
-  light:     { url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',                                                attribution: '© CARTO', maxZoom: 20 },
+  dark:      { url: DARK_BASEMAP.url,  attribution: DARK_BASEMAP.attribution,  maxZoom: 20, maxNativeZoom: DARK_BASEMAP.maxNativeZoom },
+  light:     { url: LIGHT_BASEMAP.url, attribution: LIGHT_BASEMAP.attribution, maxZoom: 20, maxNativeZoom: LIGHT_BASEMAP.maxNativeZoom },
 };
 
 const THEME_ORDER: MapTheme[] = ['street', 'satellite', 'dark', 'light'];
@@ -305,7 +306,7 @@ const MapVisualizer: React.FC<MapVisualizerProps> = ({
         <MapResizer />
         <ZoomControl position="bottomright" />
         <ScaleControl position="bottomleft" />
-        <TileLayer key={tile.url} url={tile.url} attribution={tile.attribution} maxZoom={tile.maxZoom || 19} />
+        <TileLayer key={tile.url} url={tile.url} attribution={tile.attribution} maxZoom={tile.maxZoom || 19} maxNativeZoom={tile.maxNativeZoom} />
 
         <FitBounds markers={allMarkers} />
         <AutoFocusControl markers={allMarkers} />

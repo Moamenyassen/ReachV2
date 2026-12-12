@@ -17,8 +17,9 @@ import {
 import { MapContainer, TileLayer, Marker, Popup, useMap, CircleMarker } from 'react-leaflet';
 import L from 'leaflet';
 
-const DARK_TILE_URL = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const DARK_TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+import { DARK_BASEMAP } from '../../../config/basemaps';
+const DARK_TILE_URL = DARK_BASEMAP.url;
+const DARK_TILE_ATTR = DARK_BASEMAP.attribution;
 
 const OVERPASS_MIRRORS = [
     'https://lz4.overpass-api.de/api/interpreter',
@@ -829,7 +830,7 @@ const MarketScannerV2: React.FC<MarketScannerV2Props> = ({
                     style={{ height: '100%', width: '100%' }}
                     zoomControl={false} preferCanvas={true}
                 >
-                    <TileLayer url={DARK_TILE_URL} attribution={DARK_TILE_ATTR} />
+                    <TileLayer url={DARK_TILE_URL} attribution={DARK_TILE_ATTR} maxNativeZoom={DARK_BASEMAP.maxNativeZoom} />
                     <MapHandler />
 
                     {/* Existing customers — colored by route */}

@@ -4,6 +4,7 @@ import { OptimizationSuggestion } from '../../../types/optimizer';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, Tooltip, useMap } from 'react-leaflet';
 import L from 'leaflet';
 
+import { DARK_BASEMAP } from '../../../config/basemaps';
 interface RouteMapProps {
     selectedSuggestion?: OptimizationSuggestion;
     allSuggestions: OptimizationSuggestion[];
@@ -47,8 +48,9 @@ const RouteMap: React.FC<RouteMapProps> = ({ selectedSuggestion, allSuggestions 
             <MapContainer center={center} zoom={11} style={{ width: '100%', height: '100%', background: '#0a0a0a' }}>
                 {/* @ts-ignore */}
                 <TileLayer
-                    url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+                    url={DARK_BASEMAP.url}
+                    attribution={DARK_BASEMAP.attribution}
+                    maxNativeZoom={DARK_BASEMAP.maxNativeZoom}
                 />
 
                 <MapBounds />

@@ -5,6 +5,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { BranchConfig } from '../../../types';
 
+import { DARK_BASEMAP } from '../../../config/basemaps';
 // --- Display-name normalization ---
 // If every branch shares the same leading or trailing token (e.g. "Jeddah Consumer", "Riyadh Consumer"),
 // strip the common token so labels stay short and unique.
@@ -413,7 +414,7 @@ const ReachCommandMap: React.FC<ReachCommandMapProps> = ({ companyLocation, comp
             >
                 {/* Dark Matter Tiles */}
                 <TileLayer
-                    {...({ attribution: '&copy; <a href="https://www.carto.com/">CARTO</a>', url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" } as any)}
+                    {...({ attribution: DARK_BASEMAP.attribution, url: DARK_BASEMAP.url, maxNativeZoom: DARK_BASEMAP.maxNativeZoom } as any)}
                 />
 
                 {/* Operational Border - Enhanced Visibility */}

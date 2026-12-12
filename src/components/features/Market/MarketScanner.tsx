@@ -18,9 +18,10 @@ import {
 import { MapContainer, TileLayer, Marker, Popup, useMap, CircleMarker } from 'react-leaflet';
 import L from 'leaflet';
 
+import { DARK_BASEMAP } from '../../../config/basemaps';
 // --- STYLING ---
-const DARK_MATTER_URL = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const DARK_MATTER_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright (OSM) contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+const DARK_MATTER_URL = DARK_BASEMAP.url;
+const DARK_MATTER_ATTR = DARK_BASEMAP.attribution;
 
 // --- RELIABLE OVERPASS MIRRORS ---
 const OVERPASS_MIRRORS = [
@@ -277,7 +278,7 @@ const MarketScanner: React.FC<MarketScannerProps> = ({ existingCustomers, onBack
         {/* @ts-ignore */}
         <MapContainer center={[23.8859, 45.0792]} zoom={6} style={{ height: '100%', width: '100%' }} zoomControl={false} preferCanvas={true}>
           {/* @ts-ignore */}
-          <TileLayer url={DARK_MATTER_URL} attribution={DARK_MATTER_ATTR} />
+          <TileLayer url={DARK_MATTER_URL} attribution={DARK_MATTER_ATTR} maxNativeZoom={DARK_BASEMAP.maxNativeZoom} />
           <MapHandler />
           {uniqueExistingClients.map((c, i) => (
             // @ts-ignore
