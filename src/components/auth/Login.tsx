@@ -225,7 +225,7 @@ const Login: React.FC<LoginProps> = ({ onAttemptLogin, onSysAdminLogin, language
         <div className="relative mb-8 group">
           <div className="absolute -inset-12 blur-[60px] rounded-full animate-pulse-slow bg-blue-500/30"></div>
           <div className="relative z-10 animate-[float_6s_ease-in-out_infinite] flex flex-col items-center">
-            <BrandLogo size="xl" animated showText={false} variant="algorax" isDarkMode={true} />
+            <BrandLogo size="xl" animated showText={false} variant="algorax" isDarkMode={true} link={false} />
             <div dir="ltr" className="mt-6 algx text-4xl text-white animate-pulse"><span>Algora<span className="algx-x" aria-hidden="true">X</span></span></div>
           </div>
         </div>
@@ -301,7 +301,7 @@ const Login: React.FC<LoginProps> = ({ onAttemptLogin, onSysAdminLogin, language
               <div className="absolute -inset-8 bg-indigo-500/20 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-1000"></div>
               <div className="relative transform transition-transform duration-700 hover:scale-105 preserve-3d">
                 <BrandLogo size="xl" animated variant="algorax" isDarkMode={true} />
-                <div className="absolute inset-0 -skew-x-12 bg-gradient-to-r from-transparent via-white/10 to-transparent translate-x-[-200%] animate-[shine_5s_infinite_linear]"></div>
+                <div className="pointer-events-none absolute inset-0 -skew-x-12 bg-gradient-to-r from-transparent via-white/10 to-transparent translate-x-[-200%] animate-[shine_5s_infinite_linear]"></div>
               </div>
               <div className="absolute -right-4 -bottom-4 bg-blue-950/80 border border-blue-500/30 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold text-blue-300 tracking-widest uppercase shadow-lg transform rotate-[-2deg] group-hover:rotate-0 transition-all">
                 Enterprise AI

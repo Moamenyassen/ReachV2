@@ -1,5 +1,5 @@
 import React from 'react';
-import AlgoraXMark, { ALGORAX_LOGO_SRC } from './AlgoraXMark';
+import AlgoraXMark, { ALGORAX_LOGO_SRC, ALGORAX_URL } from './AlgoraXMark';
 
 interface BrandLogoProps {
     size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -8,6 +8,8 @@ interface BrandLogoProps {
     className?: string;
     variant?: 'reach' | 'algorax';
     isDarkMode?: boolean;
+    /** Make the AlgoraX logo open algorax.org (default true). */
+    link?: boolean;
 }
 
 const BrandLogo: React.FC<BrandLogoProps> = ({
@@ -16,7 +18,8 @@ const BrandLogo: React.FC<BrandLogoProps> = ({
     animated = false,
     className = '',
     variant = 'reach',
-    isDarkMode = true // Default to dark mode for backwards compatibility
+    isDarkMode = true, // Default to dark mode for backwards compatibility
+    link = true
 }) => {
     // Size mappings
     const dimensions = {
@@ -37,8 +40,14 @@ const BrandLogo: React.FC<BrandLogoProps> = ({
         ? 'text-cyan-500/80'
         : 'text-cyan-600';
 
+    const isAlgoraxLink = variant === 'algorax' && link;
+    const Wrapper: any = isAlgoraxLink ? 'a' : 'div';
+    const wrapperProps = isAlgoraxLink
+        ? { href: ALGORAX_URL, target: '_blank', rel: 'noopener noreferrer', title: 'algorax.org', dir: 'ltr', onClick: (e: React.MouseEvent) => e.stopPropagation() }
+        : {};
+
     return (
-        <div className={`flex items-center gap-3 ${className}`}>
+        <Wrapper {...wrapperProps} className={`flex items-center gap-3 ${isAlgoraxLink ? 'cursor-pointer' : ''} ${className}`}>
             {/* Logo Icon */}
             <div className={`relative flex items-center justify-center ${animated ? 'animate-[float_6s_ease-in-out_infinite]' : ''}`}>
                 {variant === 'algorax' ? (
@@ -107,12 +116,12 @@ const BrandLogo: React.FC<BrandLogoProps> = ({
                             <h1 className={`font-black tracking-tighter ${mainTextClass} ${text} ${animated ? 'animate-in fade-in slide-in-from-left-4 duration-1000' : ''}`}>
                                 Reach
                             </h1>
-                            <AlgoraXMark size={sub} isDarkMode={isDarkMode} className="mt-1 ml-0.5" />
+                            <AlgoraXMark size={sub} isDarkMode={isDarkMode} link={link} className="mt-1 ml-0.5" />
                         </>
                     )}
                 </div>
             )}
-        </div>
+        </Wrapper>
     );
 };
 

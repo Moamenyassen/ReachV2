@@ -6,6 +6,7 @@ import React from 'react';
 // Styles live in index.css (.algx-*).
 
 export const ALGORAX_LOGO_SRC = '/brand/algorax-logo.webp';
+export const ALGORAX_URL = 'https://algorax.org/';
 
 interface AlgoraXMarkProps {
     /** Height of the mark in px; the wordmark scales with it. */
@@ -13,6 +14,8 @@ interface AlgoraXMarkProps {
     showByline?: boolean;
     isDarkMode?: boolean;
     className?: string;
+    /** Open algorax.org in a new tab when clicked (default true). */
+    link?: boolean;
 }
 
 const AlgoraXMark: React.FC<AlgoraXMarkProps> = ({
@@ -20,14 +23,25 @@ const AlgoraXMark: React.FC<AlgoraXMarkProps> = ({
     showByline = false,
     isDarkMode = true,
     className = '',
-}) => (
-    <span className={`algx ${isDarkMode ? 'text-white' : 'text-slate-800'} ${className}`} dir="ltr" aria-label="AlgoraX">
+    link = true,
+}) => {
+    const cls = `algx ${isDarkMode ? 'text-white' : 'text-slate-800'} ${link ? 'hover:opacity-80 transition-opacity' : ''} ${className}`;
+    const inner = (
+        <>
         <img src={ALGORAX_LOGO_SRC} alt="" width={size} height={size} className="algx-logo" style={{ width: size, height: size }} />
         <span className="algx-txt" style={{ fontSize: Math.round(size * 0.78) }}>
             <span>Algora<span className="algx-x" aria-hidden="true">X</span></span>
             {showByline && <span className="algx-by">by Moamen Yassen</span>}
         </span>
-    </span>
-);
+        </>
+    );
+    return link ? (
+        <a href={ALGORAX_URL} target="_blank" rel="noopener noreferrer" className={cls} dir="ltr" aria-label="AlgoraX (opens algorax.org)" title="algorax.org" onClick={e => e.stopPropagation()}>
+            {inner}
+        </a>
+    ) : (
+        <span className={cls} dir="ltr" aria-label="AlgoraX">{inner}</span>
+    );
+};
 
 export default AlgoraXMark;
