@@ -68,34 +68,38 @@ const tryEndpointOnce = async (endpoint: string, query: string, signal: AbortSig
     return data;
 };
 
-/** Run an Overpass QL query, trying each public server until one answers. */
-export const fetchOverpass = async (query: string, signal?: AbortSignal): Promise<OverpassResult> => {
-    const errors: string[] = [];
-    const attempts: Array<[string, number]> = [
-        [PROXY_ENDPOINT, 60000],
-        ...OVERPASS_ENDPOINTS.map(e => [e, 25000] as [string, number]),
-    ];
-    for (const [endpoint, timeoutMs] of attempts) {
-        try {
-            return await tryEndpoint(endpoint, query, signal, timeoutMs);
-        } catch (e: any) {
-            if (signal?.aborted) throw e;
-            errors.push(`${endpoint}: ${e?.message || e}`);
-        }
-    }
-    // Last resort: shops from the map's own vector tiles (bbox read from the query).
+/** South, west, north, east from the first "(s,w,n,e)" bbox in the query. */
+const bboxOf = (query: string): [number, number, number, number] | null => {
     const m = query.match(/\((-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)\)/);
-    if (m) {
-        try {
-            const [s, w, n, e] = m.slice(1, 5).map(Number);
-            const data = await fetchTilePois(s, w, n, e, signal);
-            console.warn('[overpass] all servers failed, used map tiles instead', errors);
-            return data;
-        } catch (e: any) {
-            if (signal?.aborted) throw e;
-            errors.push(`map tiles: ${e?.message || e}`);
-        }
+    return m ? (m.slice(1, 5).map(Number) as [number, number, number, number]) : null;
+};
+
+/**
+ * Run a scanner query. Our /api/overpass function is asked first (full
+ * OpenStreetMap details: phone, address). At the same time the shops are read
+ * from the map's own vector tiles, which takes about a second; if Overpass
+ * fails or is slow, those are returned instead, so a scan never hangs.
+ */
+export const fetchOverpass = async (query: string, signal?: AbortSignal): Promise<OverpassResult> => {
+    const bbox = bboxOf(query);
+    const tiles = bbox ? fetchTilePois(...bbox, signal) : Promise.reject(new Error('no bbox'));
+    tiles.catch(() => {}); // handled below
+
+    const errors: string[] = [];
+    try {
+        return await tryEndpoint(PROXY_ENDPOINT, query, signal, 20000);
+    } catch (e: any) {
+        if (signal?.aborted) throw e;
+        errors.push(`${PROXY_ENDPOINT}: ${e?.message || e}`);
     }
-    console.warn('[overpass] all servers failed', errors);
+    try {
+        const data = await tiles;
+        console.warn('[overpass] Overpass failed, used map tiles instead', errors);
+        return data;
+    } catch (e: any) {
+        if (signal?.aborted) throw e;
+        errors.push(`map tiles: ${e?.message || e}`);
+    }
+    console.warn('[overpass] all sources failed', errors);
     throw new Error('Map data servers are busy or unavailable right now. Please try again in a minute.');
 };

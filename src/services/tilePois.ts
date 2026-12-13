@@ -14,7 +14,12 @@ import type { OverpassResult } from './overpass';
 
 const TILEJSON_URL = 'https://tiles.openfreemap.org/planet';
 const ZOOM = 14;
-const MAX_TILES = 36;
+const MAX_TILES = 64;
+
+/** OpenMapTiles poi classes that are shops (bus stops, schools, parking... are skipped). */
+const SHOP_CLASSES = new Set([
+    'shop', 'grocery', 'bakery', 'butcher', 'clothing_store', 'alcohol_shop', 'beer', 'ice_cream',
+]);
 
 /** OSM values that are amenity=* (the rest are treated as shop=*). */
 const AMENITY_VALUES = new Set([
@@ -87,6 +92,7 @@ export const fetchTilePois = async (
             seen.add(key);
 
             const value = String(p.subclass || p.class || '');
+            if (!AMENITY_VALUES.has(value) && !SHOP_CLASSES.has(String(p.class))) continue;
             const tags: Record<string, string> = { name: String(name) };
             const en = p['name:en'] || p.name_en || p['name:latin'];
             const ar = p['name:ar'] || p['name:nonlatin'];

@@ -7,13 +7,12 @@
  *
  * POST /api/overpass   body: an Overpass QL query starting with [out:json]
  */
-export const maxDuration = 60;
+export const maxDuration = 25;
 
+// kumi.systems and private.coffee were broken (no database) in Dec 2026.
 const ENDPOINTS = [
     'https://overpass-api.de/api/interpreter',
     'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-    'https://overpass.private.coffee/api/interpreter',
-    'https://overpass.kumi.systems/api/interpreter',
 ];
 
 const MAX_QUERY_BYTES = 20000;
@@ -69,19 +68,23 @@ export default async function handler(req, res) {
         return;
     }
 
-    const started = Date.now();
+    // Ask the two servers that work in parallel; first valid answer wins.
     const errors = [];
-    for (const endpoint of ENDPOINTS) {
-        const left = 55000 - (Date.now() - started);
-        if (left < 3000) break;
-        try {
-            const data = await tryEndpoint(endpoint, query, Math.min(left, 30000));
-            res.setHeader('X-Overpass-Server', new URL(endpoint).host);
-            res.status(200).json(data);
-            return;
-        } catch (e) {
-            errors.push(`${new URL(endpoint).host}: ${e?.name === 'AbortError' ? 'timeout' : (e?.message || e) + (e?.cause?.code ? ' ' + e.cause.code : '')}`);
-        }
+    const attempts = ENDPOINTS.map(endpoint =>
+        tryEndpoint(endpoint, query, 18000)
+            .then(data => ({ endpoint, data }))
+            .catch(e => {
+                errors.push(`${new URL(endpoint).host}: ${e?.name === 'AbortError' ? 'timeout' : (e?.message || e) + (e?.cause?.code ? ' ' + e.cause.code : '')}`);
+                throw e;
+            }),
+    );
+    try {
+        const { endpoint, data } = await Promise.any(attempts);
+        res.setHeader('X-Overpass-Server', new URL(endpoint).host);
+        res.status(200).json(data);
+        return;
+    } catch {
+        // all failed
     }
     console.warn('[overpass proxy] all servers failed', errors);
     res.status(502).json({ error: 'All map data servers failed', details: errors });
