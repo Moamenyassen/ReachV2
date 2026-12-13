@@ -47,6 +47,7 @@ import { CSS } from '@dnd-kit/utilities';
 
 import LogisticsNetworkBackground from './LogisticsNetworkBackground';
 import BrandLogo from '../common/BrandLogo';
+import CreditBar from '../common/CreditBar';
 import AppContent, { AppContentProps } from '../AppContent';
 import { ViewMode, UserRole } from '../../types';
 import { TRANSLATIONS } from '../../config/constants';
@@ -1217,12 +1218,21 @@ const ModernOSLayout: React.FC<ModernLayoutProps> = (props) => {
                                 })()}
                             </AnimatePresence>
 
-                            {/* Company Branding Badge - Bottom Right (only when custom theme is active) */}
+                            {/* AlgoraX | Reach | version credit - Bottom Right */}
+                            <motion.div
+                                initial={{ opacity: 0, y: 20 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                className="fixed bottom-6 right-6 z-40 hidden sm:block"
+                            >
+                                <CreditBar isDarkMode={controlProps.isDarkMode} />
+                            </motion.div>
+
+                            {/* Company Branding Badge - Bottom Right, above the credit bar (only when custom theme is active) */}
                             {activePreset === 'custom' && theme.logoUrl && (
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.8, y: 20 }}
                                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                                    className="fixed bottom-6 right-6 z-50"
+                                    className="fixed bottom-6 sm:bottom-24 right-6 z-50"
                                 >
                                     <div
                                         className={`flex items-center gap-3 px-4 py-3 rounded-2xl backdrop-blur-xl border shadow-2xl ${controlProps.isDarkMode

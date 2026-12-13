@@ -1,4 +1,5 @@
 import React from 'react';
+import ReachMark from './ReachMark';
 import AlgoraXMark, { ALGORAX_LOGO_SRC, ALGORAX_URL } from './AlgoraXMark';
 
 interface BrandLogoProps {
@@ -60,39 +61,7 @@ const BrandLogo: React.FC<BrandLogoProps> = ({
                         style={{ width: w, height: h }}
                     />
                 ) : (
-                <svg
-                    width={w}
-                    height={h}
-                    viewBox="0 0 100 100"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="drop-shadow-[0_0_15px_rgba(139,92,246,0.5)]"
-                >
-                    <defs>
-                        <linearGradient id="brandGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stopColor="#22d3ee" />
-                            <stop offset="100%" stopColor="#8b5cf6" />
-                        </linearGradient>
-                    </defs>
-
-                        <>
-                            <circle cx="50" cy="50" r="12" stroke="url(#brandGradient)" strokeWidth="6" fill="none" />
-                            <circle cx="20" cy="80" r="8" stroke="url(#brandGradient)" strokeWidth="4" fill="none" className={animated ? "animate-pulse" : ""} />
-                            <circle cx="80" cy="80" r="8" stroke="url(#brandGradient)" strokeWidth="4" fill="none" className={animated ? "animate-pulse delay-75" : ""} />
-                            <circle cx="50" cy="20" r="8" stroke="url(#brandGradient)" strokeWidth="4" fill="none" className={animated ? "animate-pulse delay-150" : ""} />
-                            <path d="M50 38 V 28" stroke="url(#brandGradient)" strokeWidth="4" strokeLinecap="round" />
-                            <path d="M41 59 L 26 74" stroke="url(#brandGradient)" strokeWidth="4" strokeLinecap="round" />
-                            <path d="M59 59 L 74 74" stroke="url(#brandGradient)" strokeWidth="4" strokeLinecap="round" />
-                            <path
-                                d="M 15 50 A 35 35 0 0 1 85 50"
-                                stroke="url(#brandGradient)"
-                                strokeWidth="3"
-                                strokeLinecap="round"
-                                strokeDasharray="4 6"
-                                className="opacity-50"
-                            />
-                        </>
-                </svg>
+                    <ReachMark size={w} className="relative z-10 drop-shadow-[0_0_15px_rgba(124,92,255,0.5)]" />
                 )}
 
                 {/* Glow Effect */}
