@@ -448,3 +448,15 @@ html:not(.dark) ::-webkit-scrollbar-thumb:hover {
   @keyframes reach-stop2 { 0%, 38% { transform: scale(1); fill: #ffffff; } 44% { transform: scale(1.45); fill: #2fe0c4; } 55%, 100% { transform: scale(1); fill: #ffffff; } }
   @keyframes reach-stop3 { 0%, 83% { transform: scale(1); fill: #ffffff; } 89% { transform: scale(1.45); fill: #2fe0c4; } 100% { transform: scale(1); fill: #ffffff; } }
 }
+
+/* --- Reach R Route loading animation (ReachMark animated, variant 'route') --- */
+.reach-route-anim .reach-route-start, .reach-route-anim .reach-route-end { transform-box: fill-box; transform-origin: center; }
+.reach-route-anim .reach-route-line { stroke-dasharray: 100; stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .reach-route-anim .reach-route-line { animation: reach-r-draw 2.6s linear infinite; }
+  .reach-route-anim .reach-route-start { animation: reach-r-start 2.6s ease-out infinite; }
+  .reach-route-anim .reach-route-end { animation: reach-r-end 2.6s ease-out infinite; }
+  @keyframes reach-r-draw { 0%, 8% { stroke-dashoffset: 100; } 80%, 100% { stroke-dashoffset: 0; } }
+  @keyframes reach-r-start { 0% { transform: scale(1.35); } 12%, 100% { transform: scale(1); } }
+  @keyframes reach-r-end { 0%, 78% { transform: scale(1); } 86% { transform: scale(1.4); } 100% { transform: scale(1); } }
+}

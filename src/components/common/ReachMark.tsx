@@ -1,16 +1,19 @@
 import React, { useId } from 'react';
 
 // The Reach logo mark. REACH_MARK_VARIANT picks the one in use.
-// Moamen chose 'pin' (Route Pin) on 2026-12-13; with animated=true it is the loading animation:
-// the route draws from stop to stop while a dot travels along it.
-// Other proposals, kept for reference:
+// Moamen chose 'route' (R Route) on 2026-12-13. With animated=true it is the loading animation:
+// the route draws along the R from the start point to the stop while a dot travels on it.
+// Proposals:
 //  - 'route': the letter R drawn as one route line, from a start point to a stop
 //  - 'pin':   a map pin holding a three-stop route
 //  - 'arcs':  a rep's point with coverage waves spreading out
 // mono=true draws it in one colour (currentColor), for use on a coloured tile.
 
 export type ReachMarkVariant = 'route' | 'pin' | 'arcs';
-export const REACH_MARK_VARIANT: ReachMarkVariant = 'pin';
+// One continuous line along the R (stem, bowl, leg), for the loading animation.
+const ROUTE_PATH = 'M18 52 V12 H33 a11 11 0 0 1 0 22 H31 L44 50';
+
+export const REACH_MARK_VARIANT: ReachMarkVariant = 'route';
 
 interface ReachMarkProps {
     size?: number;
@@ -18,7 +21,7 @@ interface ReachMarkProps {
     mono?: boolean;
     className?: string;
     title?: string;
-    /** Loading animation (pin only): the route draws stop to stop with a moving dot. */
+    /** Loading animation ('route' and 'pin'): the route draws stop to stop with a moving dot. */
     animated?: boolean;
 }
 
@@ -48,11 +51,19 @@ const ReachMark: React.FC<ReachMarkProps> = ({ size = 32, variant = REACH_MARK_V
                 </defs>
             )}
             {variant === 'route' && (
-                <>
-                    <path d="M18 52 V12 H33 a11 11 0 0 1 0 22 H18 M31 34 L44 50" stroke={paint} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-                    <circle cx="18" cy="52" r="5.5" fill={hole} stroke={paint} strokeWidth="3.5" />
-                    <circle cx="46" cy="52" r="6" fill={accent} />
-                </>
+                <g className={animated ? 'reach-route-anim' : undefined}>
+                    <path d="M18 52 V12 H33 a11 11 0 0 1 0 22 H18 M31 34 L44 50" stroke={paint} strokeOpacity={animated ? 0.25 : 1} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+                    {animated && (
+                        <path className="reach-route-line" pathLength={100} d={ROUTE_PATH} stroke={paint} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+                    )}
+                    <circle className="reach-route-start" cx="18" cy="52" r="5.5" fill={hole} stroke={paint} strokeWidth="3.5" />
+                    <circle className="reach-route-end" cx="46" cy="52" r="6" fill={accent} />
+                    {animated && (
+                        <circle r="3.4" fill="#ffffff" stroke="#2fe0c4" strokeWidth="1.6">
+                            <animateMotion dur="2.6s" repeatCount="indefinite" path={ROUTE_PATH} keyPoints="0;0;1;1" keyTimes="0;0.08;0.8;1" calcMode="linear" />
+                        </circle>
+                    )}
+                </g>
             )}
             {variant === 'pin' && (
                 <g className={animated ? 'reach-pin-anim' : undefined}>
