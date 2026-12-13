@@ -1,13 +1,16 @@
 import React, { useId } from 'react';
 
-// The Reach logo mark. Three designs were proposed (2026-12-13); REACH_MARK_VARIANT picks the one in use.
+// The Reach logo mark. REACH_MARK_VARIANT picks the one in use.
+//  - 'ribbon': the glossy ribbon R, same style as the AlgoraX mark (chosen 2026-12-13; public/brand/reach-logo.webp)
+// Earlier flat proposals, kept for reference:
 //  - 'route': the letter R drawn as one route line, from a start point to a stop
 //  - 'pin':   a map pin holding a three-stop route
 //  - 'arcs':  a rep's point with coverage waves spreading out
 // mono=true draws it in one colour (currentColor), for use on a coloured tile.
 
-export type ReachMarkVariant = 'route' | 'pin' | 'arcs';
-export const REACH_MARK_VARIANT: ReachMarkVariant = 'route';
+export type ReachMarkVariant = 'ribbon' | 'route' | 'pin' | 'arcs';
+export const REACH_MARK_VARIANT: ReachMarkVariant = 'ribbon';
+export const REACH_LOGO_SRC = '/brand/reach-logo.webp';
 
 interface ReachMarkProps {
     size?: number;
@@ -19,6 +22,19 @@ interface ReachMarkProps {
 
 const ReachMark: React.FC<ReachMarkProps> = ({ size = 32, variant = REACH_MARK_VARIANT, mono = false, className = '', title }) => {
     const gid = `reach-g-${useId().replace(/:/g, '')}`;
+    if (variant === 'ribbon') {
+        return (
+            <img
+                src={REACH_LOGO_SRC}
+                alt={title || ''}
+                aria-hidden={title ? undefined : true}
+                width={size}
+                height={size}
+                className={`object-contain ${className}`}
+                style={{ width: size, height: size }}
+            />
+        );
+    }
     const paint = mono ? 'currentColor' : `url(#${gid})`;
     const hole = mono ? 'transparent' : '#0b1020';
     const accent = mono ? 'currentColor' : '#2fe0c4';

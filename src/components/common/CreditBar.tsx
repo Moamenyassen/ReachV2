@@ -25,9 +25,7 @@ const CreditBar: React.FC<CreditBarProps> = ({ isDarkMode = true, className = ''
             <AlgoraXMark size={30} showByline isDarkMode={isDarkMode} />
             <span className={`w-px h-8 ${divider}`} aria-hidden="true" />
             <span className="flex items-center gap-2" aria-label="Reach">
-                <span className="w-8 h-8 rounded-[9px] flex items-center justify-center text-white bg-gradient-to-br from-cyan-400 via-violet-500 to-violet-400 shadow-[0_2px_10px_rgba(124,92,255,0.45)]">
-                    <ReachMark size={22} mono />
-                </span>
+                <ReachMark size={30} className="drop-shadow-[0_0_6px_rgba(124,92,255,0.45)]" />
                 <span className={`algx text-[17px] ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Reach</span>
             </span>
             {APP_VERSION && (
