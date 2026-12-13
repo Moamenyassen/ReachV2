@@ -58,6 +58,7 @@ import {
 } from './services/etlService';
 
 import { signIn as supabaseSignIn, signOut as supabaseSignOut, onAuthStateChange } from './services/authService';
+import { ReachLoader } from './components/common/LoadingStates';
 
 // Strip sensitive fields before persisting to localStorage.
 // Password / tokens must never be stored client-side — XSS surfaces them all.
@@ -1389,49 +1390,13 @@ const App: React.FC = () => {
 
   if (isValidatingSession) {
     return (
-      <div className="h-screen w-full flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0f172a] text-center animate-in fade-in duration-500 z-[9999]">
-        <div className="relative w-24 h-24 mb-8">
-          <div className="absolute inset-0 border-t-[3px] border-cyan-500 rounded-full animate-[spin_1s_linear_infinite]"></div>
-          <div className="absolute inset-2 border-r-[3px] border-blue-500 rounded-full animate-[spin_1.5s_linear_infinite]"></div>
-          <div className="absolute inset-4 border-b-[3px] border-indigo-500 rounded-full animate-[spin_2s_linear_infinite]"></div>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-br from-cyan-400 to-blue-600">R</span>
-          </div>
-        </div>
-        <h2 className="text-2xl font-black text-slate-800 dark:text-white uppercase tracking-[0.2em]">Reach AI</h2>
-        <div className="mt-6 flex items-center gap-3">
-          <div className="w-1.5 h-1.5 bg-cyan-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-          <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-          <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-        </div>
-        <p className="fixed bottom-10 left-1/2 -translate-x-1/2 text-slate-400 dark:text-slate-500 font-mono text-[10px] uppercase tracking-widest animate-pulse">
-          Verifying Session...
-        </p>
-      </div>
+      <ReachLoader label="Verifying Session..." />
     );
   }
 
   if (!isDataLoaded && view !== ViewMode.LOGIN) {
     return (
-      <div className="h-screen w-full flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0f172a] text-center animate-in fade-in duration-500 z-[9999]">
-        <div className="relative w-24 h-24 mb-8">
-            <div className="absolute inset-0 border-t-[3px] border-cyan-500 rounded-full animate-[spin_1s_linear_infinite]"></div>
-            <div className="absolute inset-2 border-r-[3px] border-blue-500 rounded-full animate-[spin_1.5s_linear_infinite]"></div>
-            <div className="absolute inset-4 border-b-[3px] border-indigo-500 rounded-full animate-[spin_2s_linear_infinite]"></div>
-            <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-br from-cyan-400 to-blue-600">R</span>
-            </div>
-        </div>
-        <h2 className="text-2xl font-black text-slate-800 dark:text-white uppercase tracking-[0.2em]">Reach AI</h2>
-        <div className="mt-6 flex items-center gap-3">
-          <div className="w-1.5 h-1.5 bg-cyan-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-          <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-          <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-        </div>
-        <p className="fixed bottom-10 left-1/2 -translate-x-1/2 text-slate-400 dark:text-slate-500 font-mono text-[10px] uppercase tracking-widest animate-pulse">
-            Initializing Workspace...
-        </p>
-      </div>
+      <ReachLoader label="Initializing Workspace..." />
     );
   }
 

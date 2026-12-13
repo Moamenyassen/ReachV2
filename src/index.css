@@ -437,3 +437,14 @@ html:not(.dark) ::-webkit-scrollbar-thumb:hover {
     65% { filter: drop-shadow(0 0 6px rgba(34, 211, 238, .9)); transform: rotate(90deg) scale(1); }
   }
 }
+
+/* --- Reach Route Pin loading animation (ReachMark animated) --- */
+.reach-pin-anim .reach-pin-stop2, .reach-pin-anim .reach-pin-stop3 { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .reach-pin-anim .reach-pin-route { stroke-dasharray: 100; animation: reach-route-draw 2.4s linear infinite; }
+  .reach-pin-anim .reach-pin-stop2 { animation: reach-stop2 2.4s ease-out infinite; }
+  .reach-pin-anim .reach-pin-stop3 { animation: reach-stop3 2.4s ease-out infinite; }
+  @keyframes reach-route-draw { 0%, 10% { stroke-dashoffset: 100; } 40%, 55% { stroke-dashoffset: 50; } 85%, 100% { stroke-dashoffset: 0; } }
+  @keyframes reach-stop2 { 0%, 38% { transform: scale(1); fill: #ffffff; } 44% { transform: scale(1.45); fill: #2fe0c4; } 55%, 100% { transform: scale(1); fill: #ffffff; } }
+  @keyframes reach-stop3 { 0%, 83% { transform: scale(1); fill: #ffffff; } 89% { transform: scale(1.45); fill: #2fe0c4; } 100% { transform: scale(1); fill: #ffffff; } }
+}

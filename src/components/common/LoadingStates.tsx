@@ -6,6 +6,7 @@
 
 import React from 'react';
 import { Loader2 } from 'lucide-react';
+import ReachMark from './ReachMark';
 
 interface LoadingSpinnerProps {
     size?: 'sm' | 'md' | 'lg';
@@ -14,11 +15,7 @@ interface LoadingSpinnerProps {
     className?: string;
 }
 
-const sizeMap = {
-    sm: 'w-4 h-4',
-    md: 'w-8 h-8',
-    lg: 'w-12 h-12'
-};
+const sizeMap = { sm: 20, md: 36, lg: 56 };
 
 export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
     size = 'md',
@@ -33,10 +30,7 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
             aria-live="polite"
             aria-busy="true"
         >
-            <Loader2
-                className={`${sizeMap[size]} animate-spin text-blue-600`}
-                aria-hidden="true"
-            />
+            <ReachMark size={sizeMap[size]} animated />
             {text && (
                 <span className="text-sm text-gray-600 dark:text-gray-300">
                     {text}
@@ -145,3 +139,22 @@ export const LoadingButton: React.FC<LoadingButtonProps> = ({
 };
 
 export default LoadingSpinner;
+
+/** Full-screen Reach loading screen: the Route Pin logo with its route animation. */
+export const ReachLoader: React.FC<{ label?: string }> = ({ label = 'Loading...' }) => (
+    <div
+        className="h-screen w-full flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0f172a] text-center animate-in fade-in duration-500 z-[9999]"
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+    >
+        <div className="relative mb-6">
+            <div className="absolute inset-0 rounded-full blur-2xl bg-violet-500/25" aria-hidden="true" />
+            <ReachMark size={112} animated className="relative drop-shadow-[0_0_18px_rgba(124,92,255,0.45)]" />
+        </div>
+        <h2 className="algx text-4xl text-slate-800 dark:text-white">Reach</h2>
+        <p className="mt-4 text-slate-400 dark:text-slate-500 font-mono text-[10px] uppercase tracking-widest">
+            {label}
+        </p>
+    </div>
+);

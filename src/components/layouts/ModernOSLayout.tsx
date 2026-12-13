@@ -46,7 +46,6 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 
 import LogisticsNetworkBackground from './LogisticsNetworkBackground';
-import BrandLogo from '../common/BrandLogo';
 import CreditBar from '../common/CreditBar';
 import AppContent, { AppContentProps } from '../AppContent';
 import { ViewMode, UserRole } from '../../types';
@@ -1036,9 +1035,6 @@ const ModernOSLayout: React.FC<ModernLayoutProps> = (props) => {
                             <div className={`h-16 w-full flex items-center justify-between px-6 z-50 shrink-0 pt-4`}>
                                 {/* Left Logo */}
                                 <div className="flex flex-col">
-                                    <div className="flex items-center gap-2">
-                                        <BrandLogo size="sm" showText={true} isDarkMode={controlProps.isDarkMode} />
-                                    </div>
                                     {props.currentCompany && (
                                         <motion.span
                                             initial={{ opacity: 0, x: -10 }}
