@@ -1,4 +1,5 @@
 import React from 'react';
+import AlgoraXMark, { ALGORAX_LOGO_SRC } from './AlgoraXMark';
 
 interface BrandLogoProps {
     size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -19,13 +20,13 @@ const BrandLogo: React.FC<BrandLogoProps> = ({
 }) => {
     // Size mappings
     const dimensions = {
-        sm: { w: 32, h: 32, text: 'text-xl' },
-        md: { w: 48, h: 48, text: 'text-2xl' },
-        lg: { w: 64, h: 64, text: 'text-4xl' },
-        xl: { w: 120, h: 120, text: 'text-6xl' },
+        sm: { w: 32, h: 32, text: 'text-xl', sub: 13 },
+        md: { w: 48, h: 48, text: 'text-2xl', sub: 15 },
+        lg: { w: 64, h: 64, text: 'text-4xl', sub: 18 },
+        xl: { w: 120, h: 120, text: 'text-6xl', sub: 24 },
     };
 
-    const { w, h, text } = dimensions[size];
+    const { w, h, text, sub } = dimensions[size];
 
     // Text color classes based on mode
     const mainTextClass = isDarkMode
@@ -40,6 +41,16 @@ const BrandLogo: React.FC<BrandLogoProps> = ({
         <div className={`flex items-center gap-3 ${className}`}>
             {/* Logo Icon */}
             <div className={`relative flex items-center justify-center ${animated ? 'animate-[float_6s_ease-in-out_infinite]' : ''}`}>
+                {variant === 'algorax' ? (
+                    <img
+                        src={ALGORAX_LOGO_SRC}
+                        alt="AlgoraX"
+                        width={w}
+                        height={h}
+                        className="relative z-10 object-contain drop-shadow-[0_0_15px_rgba(124,92,255,0.55)]"
+                        style={{ width: w, height: h }}
+                    />
+                ) : (
                 <svg
                     width={w}
                     height={h}
@@ -55,42 +66,6 @@ const BrandLogo: React.FC<BrandLogoProps> = ({
                         </linearGradient>
                     </defs>
 
-                    {variant === 'algorax' ? (
-                        <>
-                            <path
-                                d="M50 20 L20 80 H35 L42.5 65 H57.5 L65 80 H80 L50 20 Z"
-                                stroke="url(#brandGradient)"
-                                strokeWidth="8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                className={animated ? "animate-[draw_3s_ease-out_forwards]" : ""}
-                                fill="none"
-                            />
-                            <path
-                                d="M30 80 L50 20 L70 80"
-                                stroke="url(#brandGradient)"
-                                strokeWidth="8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                fill="none"
-                            />
-                            <path
-                                d="M15 80 L85 20"
-                                stroke="url(#brandGradient)"
-                                strokeWidth="8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                fill="none"
-                                className="opacity-70"
-                            />
-                            <path
-                                d="M40 55 H60"
-                                stroke="url(#brandGradient)"
-                                strokeWidth="6"
-                                strokeLinecap="round"
-                            />
-                        </>
-                    ) : (
                         <>
                             <circle cx="50" cy="50" r="12" stroke="url(#brandGradient)" strokeWidth="6" fill="none" />
                             <circle cx="20" cy="80" r="8" stroke="url(#brandGradient)" strokeWidth="4" fill="none" className={animated ? "animate-pulse" : ""} />
@@ -108,8 +83,8 @@ const BrandLogo: React.FC<BrandLogoProps> = ({
                                 className="opacity-50"
                             />
                         </>
-                    )}
                 </svg>
+                )}
 
                 {/* Glow Effect */}
                 <div className={`absolute inset-0 bg-blue-500/20 blur-xl rounded-full ${animated ? 'animate-pulse' : ''}`} />
@@ -120,8 +95,8 @@ const BrandLogo: React.FC<BrandLogoProps> = ({
                 <div className="flex flex-col justify-center">
                     {variant === 'algorax' ? (
                         <>
-                            <h1 className={`font-black tracking-tighter ${mainTextClass} ${text} ${animated ? 'animate-in fade-in slide-in-from-left-4 duration-1000' : ''}`}>
-                                Algora<span className="text-cyan-400">X</span>
+                            <h1 dir="ltr" className={`algx ${isDarkMode ? 'text-white' : 'text-slate-800'} ${text} ${animated ? 'animate-in fade-in slide-in-from-left-4 duration-1000' : ''}`}>
+                                <span>Algora<span className="algx-x" aria-hidden="true">X</span></span>
                             </h1>
                             <span className={`text-[10px] md:text-xs font-bold tracking-[0.4em] ${subTextClass} uppercase ml-0.5 leading-none`}>
                                 REACH
@@ -132,9 +107,7 @@ const BrandLogo: React.FC<BrandLogoProps> = ({
                             <h1 className={`font-black tracking-tighter ${mainTextClass} ${text} ${animated ? 'animate-in fade-in slide-in-from-left-4 duration-1000' : ''}`}>
                                 Reach
                             </h1>
-                            <span className={`text-[10px] md:text-xs font-bold tracking-[0.4em] ${subTextClass} uppercase ml-0.5 leading-none`}>
-                                AlgoraX
-                            </span>
+                            <AlgoraXMark size={sub} isDarkMode={isDarkMode} className="mt-1 ml-0.5" />
                         </>
                     )}
                 </div>

@@ -422,3 +422,18 @@ html:not(.dark) ::-webkit-scrollbar-thumb {
 html:not(.dark) ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+/* --- AlgoraX logo (same as the AlgoraX site and Glowy Shop) --- */
+.algx { display: inline-flex; align-items: center; gap: .4em; font-family: "Bricolage Grotesque", system-ui, sans-serif; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; direction: ltr; }
+.algx-logo { flex-shrink: 0; object-fit: contain; filter: drop-shadow(0 0 4px rgba(124, 92, 255, .55)); }
+.algx-txt { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
+.algx-by { font-size: .62em; font-weight: 600; letter-spacing: .02em; opacity: .75; white-space: nowrap; }
+.algx-x { display: inline-block; margin-inline-start: 1px; background: linear-gradient(120deg, #a594ff, #22d3ee 50%, #2fe0c4); background-size: 200% 200%; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 4px rgba(34, 211, 238, .6)); }
+@media (prefers-reduced-motion: no-preference) {
+  .algx-x { animation: algx-flow 3s linear infinite, algx-flash 2.4s ease-in-out infinite; transform-origin: 50% 55%; }
+  @keyframes algx-flow { to { background-position: 200% 0; } }
+  @keyframes algx-flash {
+    0%, 45%, 100% { filter: drop-shadow(0 0 4px rgba(124, 92, 255, .6)); transform: rotate(0) scale(1); }
+    55% { filter: drop-shadow(0 0 10px rgba(34, 211, 238, 1)) drop-shadow(0 0 18px rgba(47, 224, 196, .8)); transform: rotate(90deg) scale(1.25); }
+    65% { filter: drop-shadow(0 0 6px rgba(34, 211, 238, .9)); transform: rotate(90deg) scale(1); }
+  }
+}

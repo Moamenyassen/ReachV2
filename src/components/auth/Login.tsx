@@ -226,7 +226,7 @@ const Login: React.FC<LoginProps> = ({ onAttemptLogin, onSysAdminLogin, language
           <div className="absolute -inset-12 blur-[60px] rounded-full animate-pulse-slow bg-blue-500/30"></div>
           <div className="relative z-10 animate-[float_6s_ease-in-out_infinite] flex flex-col items-center">
             <BrandLogo size="xl" animated showText={false} variant="algorax" isDarkMode={true} />
-            <div className="mt-6 text-2xl font-black tracking-[0.3em] animate-pulse text-blue-200">ALGORAX</div>
+            <div dir="ltr" className="mt-6 algx text-4xl text-white animate-pulse"><span>Algora<span className="algx-x" aria-hidden="true">X</span></span></div>
           </div>
         </div>
         <p className="font-mono text-xs tracking-[0.4em] animate-pulse text-center text-blue-400/80">
